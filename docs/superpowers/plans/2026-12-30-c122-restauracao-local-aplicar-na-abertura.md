@@ -8,7 +8,7 @@ para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContex
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
 **Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 15), citada como
-"spec §n"; decisões como P1 a P39, medições como M1 a M12, suposições como S1 a S28 (S16
+"spec §n"; decisões como P1 a P41, medições como M1 a M12, suposições como S1 a S28 (S16
 retirada), resíduos como R1 a R14.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
@@ -19,7 +19,7 @@ com o tempo medido (P17). As outras medições no aparelho são exigidas antes d
 P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
 Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o código da P15 e da P16 nasce no PR 5. Os mockups foram aprovados em 01/01/2027, à tarde, com 13 respostas:
 P23, P35 e a parte de T2 e T3 na Tarefa 4.1; P24 a P27 na 4.2, com a P36 (fonte 2,0×, respondida à noite); P28 e P29 na 4.3; P30 a P34 na 5.3. O ícone das notificações (P29) é a C-144, fora da C-122.
-Da revisão do PR 3, em 01/01/2027: P37 (relógio) na Tarefa 3.4, com a cor na C-152, fora da C-122; P38 (publicação) no Mapa dos PRs; P39 (processo antes do desbloqueio) no PR 3.
+Da revisão do PR 3, em 01/01/2027: P37 (relógio) na Tarefa 3.4, com a cor na C-152, fora da C-122; P38 (publicação) no Mapa dos PRs; P39 (processo antes do desbloqueio) no PR 3; P40 (falta antes do reparo) na Tarefa 3.3; P41 (erro inesperado) na Tarefa 3.2.
 
 **Decisão de produto tomada, medição curta feita.** As duas primeiras medições da P18 atingiram o critério de parada, e em 01/01/2027 o dono trocou a regra duas vezes. Vale a última:
 **reparar uma vez por processo, na primeira abertura de tela, com um pequeno atraso** (spec §2 e §8.6). O reparo das cinco periódicas entra no PR 3 (Tarefa 3.3) e a troca das
@@ -90,7 +90,8 @@ Ordem de mesclagem: 0, 1, depois 2 e 3 em paralelo, 4, 5. O PR 0 fecha em duas p
 P18 está feita (#340), e o PR 3 pode começar.
 
 **Nenhuma versão vai para a loja a partir da master entre o PR 3 e o PR 4 (P38).** As duas revisões do PR 3 apontaram que o portão pode fechar sem haver restauração, em dois ramos de
-`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado e `catch (Throwable)` ou pasta ilegível. Sem a tela de parada e o reinício do PR 4, a `MainActivity` seguiria, e o primeiro
+`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado e `catch (Throwable)` ou pasta ilegível. Depois da P41, o erro inesperado sem a pasta de trabalho abre o app; continuam
+fechando o aparelho não desbloqueado e a pasta que existe mas não pode ser lida, ou que não dá para saber se existe (spec §7.1). A decisão abaixo continua valendo. Sem a tela de parada e o reinício do PR 4, a `MainActivity` seguiria, e o primeiro
 acesso ao banco lançaria `BancoBloqueadoException` (leitura de código, não executado). Resposta do dono, em 01/01/2027: "Mesclar o PR 3 e não publicar até o PR 4" (spec §8.3).
 
 ---
@@ -525,7 +526,8 @@ internal class FabricaComPortao(private val real: SupportSQLiteOpenHelper.Factor
 - [ ] Testes com a `MeuPontoApplication` real no Robolectric: `pronto/` montado antes de criar a aplicação termina
   `aplicado/`, com o portão aberto **só depois** da conferência; banco novo que não abre fecha o portão e mantém `antigo/`;
   `aplicando/` impossível fecha; com o portão fechado, `super.onCreate()` não roda (S7) e `files/` não ganha arquivo;
-  aparelho bloqueado fecha com `AGUARDANDO_DESBLOQUEIO`; exceção inesperada não derruba o processo.
+  aparelho bloqueado fecha com `AGUARDANDO_DESBLOQUEIO`; exceção inesperada não derruba o processo: sem a pasta de trabalho o app abre; com ela, ou
+  sem dar para saber, fecha com `ERRO_INESPERADO` (P41, spec §7.1).
 - [ ] `attachBaseContext`: desbloqueio → `aplicarRestauracaoPendente` → `PortaoDaPartida.decidir`. `onCreate`: portão
   fechado retorna, com `@SuppressLint("MissingSuperCall")` e o motivo em comentário.
 - [ ] Motivo da Parada em memória e em `android.util.Log`; nenhum arquivo de registro → commit.
@@ -576,6 +578,7 @@ internal class FabricaConformePortao(
   **Feita em 01/01/2027, APK do commit `1be7a909`** (números e limites na spec §15.2). Emulador, instalação nova, 5 voltas por API: aos 30 s as cinco tinham trabalho em 5 de 5, nas duas APIs; reparo uma vez por
   processo; nenhum `FATAL EXCEPTION`. **Antes do reparo faltava trabalho** em periódicas `ENQUEUED`: aos ~4 s, em 1 de 4 voltas legíveis (API 36) e em 4 de 5 (API 26); em mais 5 voltas na API 26, com retrato
   logo antes do reparo, nas 5. Não foi observado se voltariam sem ele. Este registro não traz quantas execuções foram interrompidas com trabalho (P20).
+  **Levado ao dono em 01/01/2027 (P40):** "Não conta; seguir".
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 

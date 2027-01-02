@@ -7,7 +7,7 @@ Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rod
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
 (seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
-A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P39, da revisão do PR 3, e a conferência das cinco periódicas no app real (seção 33). M1, M2 e M4 foram medidas no
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P41, da revisão e da conferência do PR 3, e a conferência das cinco periódicas no app real (seção 33). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -37,7 +37,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 ## 2. Decisões do dono
 
 As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
-desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas. As P37 a P39 são de 01/01/2027, da revisão do PR 3.
+desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas. As P37 a P41 são de 01/01/2027, da revisão e da conferência do PR 3.
 
 | # | Decisão |
 | --- | --- |
@@ -90,6 +90,8 @@ desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem
 | P37 | Relógio com o portão fechado, duas respostas em 01/01/2027. Primeira: **"Telefone manda traços nesses campos"**. Segunda, depois de a implementação mostrar que o relógio pintaria os traços de vermelho: **"Mandar "--:--" agora e corrigir a cor depois"**. A cor é a **C-152** (seção 8.3) |
 | P38 | 01/01/2027, sobre a publicação entre o PR 3 e o PR 4: **"Mesclar o PR 3 e não publicar até o PR 4"** (seção 8.3) |
 | P39 | 01/01/2027, sobre o processo que nasce antes do desbloqueio: **"Reproduzir no emulador antes de decidir"**. Resultado: **não reproduzido** (seção 7.1, R14). A correção preventiva sugerida pela revisão não foi adotada nem decidida |
+| P40 | 01/01/2027, sobre a falta de trabalho antes do reparo, no app real: **"Não conta; seguir"** (seção 15.2) |
+| P41 | 01/01/2027, sobre o erro inesperado na partida: **"Seguir a spec: sem pasta, o app abre"** (seção 7.1) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -362,7 +364,9 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
 - `getApplicationContext()` devolve nulo aqui: a `Application` ainda não foi publicada (`ContextImpl`, SDK 36). Todo código
   desta fase recebe o `base` e não pede o contexto da aplicação. O `Room.databaseBuilder` 2.7.0 não o pede (bytecode).
 - Todo `Throwable` é capturado, inclusive falta de memória. Sem estado ativo, o app abre; com estado ativo, vira Parada
-  **na mesma partida**. `preparando/` não é estado ativo, mas a recusa em sincronizar o nome dele também é Parada (seção 7.3, P13).
+  **na mesma partida**. No erro inesperado, "sem estado ativo" quer dizer **pasta de trabalho comprovadamente ausente** (P41): o código confere se `restauracao_local/`
+  existe. Se não existe, o app abre. Se existe, mesmo vazia, ou se não dá para saber (a consulta ou a montagem do caminho falhou, ou não se confirmou o desbloqueio do
+  aparelho), é Parada. Com o estado já identificado, é Parada sem nova consulta. `preparando/` não é estado ativo, mas a recusa em sincronizar o nome dele também é Parada (seção 7.3, P13).
 - Pasta de trabalho que existe mas não pode ser listada fecha o portão: "não dá para ver" não é "não existe".
 - Sem pasta de trabalho, o custo é uma consulta ao disco.
 
@@ -938,7 +942,8 @@ O vermelho é do relógio: ele pinta assim todo saldo cujo texto começa com "-"
 **C-152** (`docs/superpowers/plans/plano-correcoes.md`), que exige versão nova do app do relógio.
 
 **Entre o PR 3 e o PR 4 nada é publicado (P38).** As duas revisões do PR 3 apontaram que o portão pode fechar **sem haver restauração**, em dois ramos de
-`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado (`AguardandoDesbloqueio`) e `catch (Throwable)` ou pasta ilegível. A tela de parada e o reinício só chegam no PR 4.
+`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado (`AguardandoDesbloqueio`) e `catch (Throwable)` ou pasta ilegível. Depois da P41, o erro inesperado **sem a pasta de trabalho**
+não fecha mais o portão. Continuam fechando sem restauração o `AguardandoDesbloqueio` e a pasta que existe mas não pode ser lida, ou que não dá para saber se existe. A decisão de não publicar continua valendo. A tela de parada e o reinício só chegam no PR 4.
 Sem eles, a `MainActivity` seguiria, e o primeiro acesso ao banco lançaria `BancoBloqueadoException` (leitura de código, não executado). Por decisão do dono, o PR 3 é mesclado e **nenhuma
 versão vai para a loja a partir da master até o PR 4 ser mesclado**.
 
@@ -1693,6 +1698,7 @@ atingido em nenhuma das duas APIs:** (f), (b), (e), (g) e (h) chegaram ao n, tod
 - **Uma vez por processo:** a `generation` do WorkManager vai de 0 para 1; sair e voltar não repete; um processo novo leva a 2. Nenhum `FATAL EXCEPTION`.
 - `Displayed` vem depois do `ON_START`, de onde a espera de 10 s é contada.
 - **Faltaram** `trash_cleanup_worker`, `widget_update_periodic` e, na API 36, `sincronizar_mensagens_notificacao`. **Não foi observado se voltariam sem o reparo.**
+- **Levado ao dono em 01/01/2027 (P40):** "Não conta; seguir".
 
 **Aparelho do dono**, instalação por cima, com backup antes e restauração com hashes iguais depois: o app abriu normal, com o portão aberto; as cinco periódicas ficaram `ENQUEUED`, com
 `generation` 1 e um trabalho no sistema cada; sair e voltar no mesmo processo não repetiu o reparo; nenhuma queda. **Não testados no aparelho**, em acompanhamento desde 01/01/2027: widget,
@@ -1881,7 +1887,7 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 ## 19. Perguntas em aberto para o dono
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
-As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P39, da revisão do PR 3, são de 01/01/2027.
+As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P41, da revisão e da conferência do PR 3, são de 01/01/2027.
 **Não há pergunta esperando resposta nesta spec.** Uma coisa segue **sem decisão**: a correção preventiva do R14. O dono pediu para reproduzir antes de decidir (P39), e o caso não foi reproduzido.
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
@@ -1904,7 +1910,7 @@ decidiu que o PR 3 começa.
 | --- | --- | --- |
 | P36 | Na T1, depois de tentar de novo e falhar, com fonte 2,0×, a frase "Tentamos agora e ainda não deu certo." empurra o cartão, e só a primeira linha de "Não desinstale o app nem limpe os dados dele." aparece sem rolar. Aceitar? | **"Aceitar que role".** Mantém uma tela só; a exceção para fonte 2,0× fica registrada na seção 14 |
 
-**P37 a P39, respondidas em 01/01/2027, na revisão do PR 3.**
+**P37 a P41, respondidas em 01/01/2027, na revisão e na conferência do PR 3.**
 
 | # | Pergunta | Decisão do dono |
 | --- | --- | --- |
@@ -1912,6 +1918,8 @@ decidiu que o PR 3 começa.
 | P37, segunda pergunta | Na implementação, viu-se que o relógio pinta de vermelho saldo que começa com "-", e que não há cor neutra sem mexer no `:wear`. O que fazer? | **"Mandar "--:--" agora e corrigir a cor depois".** Feito no PR 3; a cor é a C-152 (seção 8.3) |
 | P38 | O portão pode fechar sem restauração em dois ramos da partida, e a tela de parada e o reinício só chegam no PR 4. O que fazer com a publicação? | **"Mesclar o PR 3 e não publicar até o PR 4".** Nenhuma versão vai para a loja a partir da master entre os dois (seção 8.3) |
 | P39 | Se o processo nascer antes do primeiro desbloqueio, os lembretes podem não ser rearmados. O que fazer? | **"Reproduzir no emulador antes de decidir".** Resultado: não reproduzido (seção 7.1). Fica o R14, sem mudança de código |
+| P40 | No app real, instalação nova, faltava trabalho em periódicas `ENQUEUED` **antes** do reparo; depois da espera, as cinco tinham trabalho em 5 de 5 voltas, nas duas APIs. Essa falta conta como perda? Limites: não foi observado se voltariam sem o reparo, e as execuções interrompidas com trabalho não foram contadas | **"Não conta; seguir".** |
+| P41 | Num erro inesperado na partida, o código fecha o portão mesmo para quem nunca restaurou; a seção 7.1 diz que sem estado ativo o app abre. O que fazer? | **"Seguir a spec: sem pasta, o app abre".** Feito no PR 3, sem estado nem arquivo novo; a regra está na seção 7.1 |
 
 ## 20. Registro de revisão
 
@@ -1994,7 +2002,7 @@ iniciou o processo. O dono trocou a regra (P18, seção 2), e a seção 28 diz o
 | Apontamento | Como foi resolvido |
 | --- | --- |
 | O relógio mostra zeros com o portão fechado | P37: `--:--` no PR 3; a cor fica para a C-152 (8.3) |
-| O portão pode fechar sem restauração, e a tela de parada só chega no PR 4 | P38: nada é publicado entre os dois PRs (8.3) |
+| O portão pode fechar sem restauração, e a tela de parada só chega no PR 4 | P38: nada é publicado entre os dois PRs (8.3). Depois, P41: o erro inesperado sem a pasta de trabalho deixou de fechar o portão (7.1) |
 | Processo nascido antes do desbloqueio pode deixar os lembretes sem rearmar | P39: não reproduzido no emulador; R14, sem mudança de código (7.1, 13) |
 
 ## 21. O que a revisão 3 cortou e por quê
@@ -2193,13 +2201,15 @@ espera como suposição a medir, ou diz que o número da etapa (i) ainda vai ao 
 
 ## 33. O que a revisão 15 mudou
 
-**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e a regra da P18 (seção 8.6) não mudou.** Esta revisão registra três respostas do dono e dois resultados de teste. O único
-comportamento novo é o valor que o telefone manda ao relógio com o portão fechado.
+**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e a regra da P18 (seção 8.6) não mudou.** Esta revisão registra as respostas do dono às P37 a P41 e dois resultados de teste. Os
+comportamentos novos são dois: o valor que o telefone manda ao relógio com o portão fechado, e o app que abre num erro inesperado sem a pasta de trabalho.
 
 | Mudança | Onde | Origem |
 | --- | --- | --- |
 | P37: relógio recebe `--:--` nas horas trabalhadas e nos dois saldos; a cor vermelha fica até a C-152 | 2, 8.3, 19 | Dono, 01/01/2027; o motivo é leitura de código |
 | P38: nenhuma versão vai para a loja entre o PR 3 e o PR 4 | 2, 8.3, 8.6, 19 | Dono, 01/01/2027; o motivo é leitura de código, não executado |
 | P39: processo nascido antes do desbloqueio, não reproduzido; risco R14 | 2, 7.1, 13, 16 (S12), 19 | Pedido do dono, 01/01/2027; resultado do emulador |
+| P40: a falta de trabalho antes do reparo não conta | 2, 15.2, 19 | Dono, 01/01/2027 |
+| P41: erro inesperado com a pasta de trabalho comprovadamente ausente abre o app | 2, 7.1, 8.3, 19, 20 | Dono, 01/01/2027 |
 | Conferência das cinco periódicas no app real, com os limites ao lado | 8.6, 15.2, 16 (S22, S24, S26), 18 | Emulador e aparelho, 01/01/2027 |
 | Revisões do PR 3 feitas pelo Sonnet | 20 | Codex no limite de uso |
