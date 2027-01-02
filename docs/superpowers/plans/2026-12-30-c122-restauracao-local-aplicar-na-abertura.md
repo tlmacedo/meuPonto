@@ -44,7 +44,7 @@ O que só o emulador mostrou é **evidência preliminar** e não libera o PR 5.
 | PR 5 | Todas no aparelho, inclusive a M7 | **Falta** a rodada B |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
-**Hoje:** o PR 1 está mesclado (#331). O PR 2 está mesclado (#333). O PR 3 está implementado na branch `feat/c122-pr3` e em revisão, com a conferência das cinco periódicas no app real feita (Tarefa 3.3). Depois dele, **nada é publicado até o PR 4** (P38).
+**Hoje:** o PR 1 está mesclado (#331). O PR 2 está mesclado (#333). O PR 3 está mesclado (#344). O PR 4 está implementado na branch `feat/c122-pr4-telas`, sem PR aberto. **Nada é publicado até ele ser mesclado** (P38).
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
@@ -628,74 +628,77 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 
 ### Tarefa 4.1: depois de aplicar
 
-- [ ] **Bifurcação pelo estado da partida** (tabela da spec §7.6), escrita num lugar só. Passos 1 e 2 só com `aplicado/`. Com
+- [x] **Bifurcação pelo estado da partida** (tabela da spec §7.6), escrita num lugar só. Passos 1 e 2 só com `aplicado/`. Com
   `preparando/` ou pasta vazia, só o passo 4; `executarMigracoesPendentes()` roda como em qualquer partida normal.
-- [ ] **Teste de `preparando/` com `pacote.lista` completa**, com as três ações na lista. As marcas de `files/datastore/migracoes`
+- [x] **Teste de `preparando/` com `pacote.lista` completa**, com as três ações na lista. As marcas de `files/datastore/migracoes`
   já estão feitas, para a partida normal não ter recálculo próprio a rodar. Depois da partida: `meuponto.db` e auxiliares byte a
   byte iguais; marca do primeiro uso, referências de backup e marcas de migração iguais; nenhuma ação chamada; `preparando/`
   idêntica por hash; `scheduleNow` chamado uma vez. Depois do "Entendi": `preparando/` apagada, sem esperar ação nenhuma, e o
   banco ainda igual. Repetir com o pacote recusado de `pronto/`.
-- [ ] No mesmo cenário, com uma marca de migração faltando: ela roda uma vez, como numa partida sem `restauracao_local/`, e nenhuma
+- [x] No mesmo cenário, com uma marca de migração faltando: ela roda uma vez, como numa partida sem `restauracao_local/`, e nenhuma
   outra marca é desfeita.
-- [ ] `ConclusaoDaRestauracaoTest`, com `aplicado/`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera
+- [x] `ConclusaoDaRestauracaoTest`, com `aplicado/`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera
   as ações; em `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o
   mesmo resultado; `pacote.lista` só some com todas feitas; `conferindo/` sem a lista conclui; `scheduleNow` roda também com
   `preparando/`, com a pasta de trabalho vazia (que é removida depois) e quando um passo anterior falha; não roda com o portão
   fechado; falha numa ação a repete na próxima partida; sem a lista, nada é refeito (S20).
-- [ ] **Passo 4, filas avulsas (P18).** Testes primeiro: a partida que encontrou `restauracao_local/` troca chamados imediato e fila de fotos com `REPLACE`, uma vez
+- [x] **Passo 4, filas avulsas (P18).** Testes primeiro: a partida que encontrou `restauracao_local/` troca chamados imediato e fila de fotos com `REPLACE`, uma vez
   cada; sem a pasta, nenhuma troca; com chamados desabilitados, backup desligado ou exclusão de conta pendente, a fila correspondente não é trocada.
-- [ ] A troca é uma chamada à parte, usada só no passo 4. `agendarSyncImediato` e `enqueue` continuam em `KEEP`, com teste que o fixa: o `REPLACE` no uso normal cortaria
+- [x] A troca é uma chamada à parte, usada só no passo 4. `agendarSyncImediato` e `enqueue` continuam em `KEEP`, com teste que o fixa: o `REPLACE` no uso normal cortaria
   envios em andamento. O resultado é o mesmo se `AgendadorTarefasApp.agendar` rodar antes ou depois do passo 4.
 - [ ] **Conferência no emulador, com o app de verdade (spec §8.6):** depois de uma restauração, `dumpsys jobscheduler` mostra trabalho para as duas filas que
   tinham item a enviar. Incluir uma partida iniciada pelo trabalho da própria fila com `restauracao_local/` no disco, caso não medido (spec §8.6): se a fila ficar sem
   trabalho, parar e levar ao dono. Registrada no PR; não é teste automatizado.
-- [ ] O "Entendi" também espera essa troca. Se ela falhar ao enfileirar, a pasta fica e a partida seguinte repete. As periódicas não entram aqui: são
+- [x] O "Entendi" também espera essa troca. Se ela falhar ao enfileirar, a pasta fica e a partida seguinte repete. As periódicas não entram aqui: são
   reparadas na primeira abertura de tela do processo (PR 3), e o passo 4 em segundo plano não as repara.
-- [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
+- [x] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
-- [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e o
+- [x] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e o
   "Entendi" espera os passos do estado (só o 4 com `preparando/`; 1 a 4 com `aplicado/`). Apaga só a pasta do estado encontrado.
   Queda antes de enfileirar: a pasta ainda existe e a partida seguinte enfileira.
-- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/`, as duas sem data do backup (P23), nenhum
+- [x] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/`, as duas sem data do backup (P23), nenhum
   com a pasta vazia; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi"; preparo em curso não
   o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
-- [ ] `BotaoPrincipal` ganha `ocupado = false` (spec §14). Testes: ocupado não aceita toque e mostra o indicador; sem o parâmetro, as capturas de hoje não mudam.
-- [ ] **"Concluindo…" (P35).** Testes, em T2 e T3: aparece no toque e fica até os passos terminarem; o segundo toque não faz nada; passo ou limpeza que
+- [x] `BotaoPrincipal` ganha `ocupado = false` (spec §14). Testes: ocupado não aceita toque e mostra o indicador; sem o parâmetro, as capturas de hoje não mudam.
+- [x] **"Concluindo…" (P35).** Testes, em T2 e T3: aparece no toque e fica até os passos terminarem; o segundo toque não faz nada; passo ou limpeza que
   falha também fecha o diálogo, e a pasta fica para a próxima partida.
-- [ ] Capturas Roborazzi de T2 e T3, antes e depois do toque: claro, escuro e 360dp com fonte 2,0×.
-- [ ] Implementar → commit.
+- [x] Capturas Roborazzi de T2 e T3, antes e depois do toque: claro, escuro e 360dp com fonte 2,0×.
+- [x] Implementar → commit.
 
 ### Tarefa 4.2: tela de parada
 
-- [ ] T1 com "Tentar de novo" e "Enviar diagnóstico", no molde de `BloqueioScreen`, com capturas Roborazzi (claro, escuro, 360dp a 2,0×) e TalkBack.
-- [ ] Teste: o texto é o mesmo nos oito motivos de `MotivoParada` (P24) e traz "Anote seus horários para registrar depois." (P25).
-- [ ] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
+- [x] T1 com "Tentar de novo" e "Enviar diagnóstico", no molde de `BloqueioScreen`, com capturas Roborazzi (claro, escuro, 360dp a 2,0×). O TalkBack (S28) é do emulador, abaixo.
+- [x] Teste: o texto é o mesmo nos oito motivos de `MotivoParada` (P24) e traz "Anote seus horários para registrar depois." (P25).
+- [x] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
   portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco; **giro de tela e volta pelos recentes sem processo novo** não mostram a frase fora de hora (spec §9: se mostrarem e não houver saída sem estado novo, volta ao dono). Capturas: claro, escuro e 2,0×.
-- [ ] **Aceite da T1 a 360dp com fonte 2,0× (P36).** *Com a frase:* o aviso "Não desinstale o app nem limpe os dados dele." pode precisar de rolagem. Duas capturas: ao abrir, com os dois
+- [x] **Aceite da T1 a 360dp com fonte 2,0× (P36).** *Com a frase:* o aviso "Não desinstale o app nem limpe os dados dele." pode precisar de rolagem. Duas capturas: ao abrir, com os dois
   botões à vista e nenhum texto cortado na lateral; e rolada, com o cartão inteiro à vista ou alcançado. Quanto do aviso aparece ao abrir não é critério (critério deste plano, não frase do dono): "só a primeira linha" é medida
   do HTML. *Sem a frase:* vale a regra de antes, o aviso inteiro visível sem rolar, e a captura ao abrir o prova. Não criar variante da tela para 2,0×.
 - [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
   fazê-la entrar depois do primeiro desenho.
-- [ ] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
+- [x] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
   injetável no teste; é chamado mesmo se abrir a tela lançar.
-- [ ] Abrir, tentar e enviar diagnóstico não apagam nem movem nada: retrato por hash de `antigo/` e do pacote.
-- [ ] "Tentar de novo" que dá certo: a partida nova abre o portão e passa pelo passo 4 da spec §7.6, partindo de cada estado que
+- [x] Abrir, tentar e enviar diagnóstico não apagam nem movem nada: retrato por hash de `antigo/` e do pacote.
+- [x] "Tentar de novo" que dá certo: a partida nova abre o portão e passa pelo passo 4 da spec §7.6, partindo de cada estado que
   pode sair da Parada (`preparando/`, `pronto/`, `aplicando/`, `conferindo/`, `aplicado/` e pasta que não podia ser listada).
-- [ ] Aberta com o portão aberto, segue para a `MainActivity`.
-- [ ] As três telas do app vão para ela com o portão fechado, inclusive quando recriadas com estado salvo; com
+- [x] Aberta com o portão aberto, segue para a `MainActivity`.
+- [x] As três telas do app vão para ela com o portão fechado, inclusive quando recriadas com estado salvo; com
   `AGUARDANDO_DESBLOQUEIO`, reiniciam o processo. S8: criá-las não
   cria arquivo nem abre o banco. Se criar, achar o `init` responsável e injetá-lo com `Lazy`.
-- [ ] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`. Com `preparando/`, usa-o como hoje.
-- [ ] Diagnóstico (P27): `ACTION_SEND` de texto, com `SUPORTE_EMAIL` em `EXTRA_EMAIL`, sem nova cópia do endereço. Testes: o destinatário está preenchido; o
+- [x] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`. Com `preparando/`, usa-o como hoje.
+- [x] Diagnóstico (P27): `ACTION_SEND` de texto, com `SUPORTE_EMAIL` em `EXTRA_EMAIL`, sem nova cópia do endereço. Testes: o destinatário está preenchido; o
   **texto** falha se trouxer nome de arquivo, emprego, e-mail ou caminho de foto → commit.
 
 ### Tarefa 4.3: notificação (P4, P9)
 
-- [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, descrição do canal e texto dos recursos (spec §14), com "Toque para resolver."
+- [x] Testes com a `Application` sem `super.onCreate()`: canal criado, descrição do canal e texto dos recursos (spec §14), com "Toque para resolver."
   no começo (P28) e `BigTextStyle`; ícone `R.drawable.ic_launcher_foreground`, o de hoje (P29: a troca é da C-144);
   toque para a T1; nada com `AGUARDANDO_DESBLOQUEIO`; segunda partida atualiza a mesma notificação, sem outra, e a mostra de
   novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
-- [ ] Implementar → commit. Catracas, suíte completa → PR.
+- [x] Implementar → commit. Catracas, suíte completa → PR (o PR ainda não foi aberto).
+
+**Estado em 02/01/2027:** Tarefas 4.1 a 4.3 implementadas na branch `feat/c122-pr4-telas`, sem PR e sem revisão. Por provar, só no emulador: o trabalho das duas filas no `dumpsys`,
+com a partida iniciada pela própria fila; a frase depois do reinício de verdade (S27), a volta pelos recentes e o TalkBack (S28). Os testes JVM cobrem o `Intent`, não o encerramento real do processo.
 
 **Aparelho (PR 4):** só uso normal, com backup e restauração. T1, notificação e diálogos são forçados em **emulador**.
 
