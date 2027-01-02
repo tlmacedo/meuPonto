@@ -130,10 +130,10 @@ Depois do PR 5 do C-92 (Ausências, Férias, Ajustes de saldo):
 | Lote de pendências | folha | Concluída | 2026-12-20: período em campo padrão, modos em seletor, Resolver dias único verde; falta ver no aparelho |
 | Widget da tela inicial | widget (8 tipos) | Revisar (falta ver no aparelho) | 2026-12-20: paleta Escuro 1 por padrão (claro/AMOLED na mesma lógica); cor personalizável e degradê salvo preservados; APK debug instalado, aparelho travado: conferir contraste dos 8 widgets nos 3 temas **Sobras (2027-01-01):** cor fixa (`widget/MeuPontoWidget.kt:69, 777`). |
 | Editar ponto (modal da Home; a edição que a pessoa abre) | `components/EdicaoPontoModal.kt` | Pendente | Nunca entrou no controle: `Dialog` cru (185), `CleanOutlinedTextField` (432, 463, 555), `OutlinedTextField` com menu próprio (494), 7 raios fixos. **Mockup aprovado em 2027-01-01** (lote 1, PRs 8 a 10; o PR 11 pede spec própria e mockup da pergunta "do dia seguinte") |
-| Localização do ponto | `components/LocalizacaoModal.kt` | Pendente | `Dialog` e `Card` crus (75, 83). **Mockup aprovado em 2027-01-01** (lote 1, PR 2) |
+| Localização do ponto | `components/LocalizacaoModal.kt` | Concluída | 2027-01-01 (lote 1, PR 2): folha padrão, cartão neutro, endereço quando gravado, um só botão; falta ver no aparelho |
 | Visualizador/edição de comprovante | `components/FotoPontoModal.kt` | Pendente | `Dialog` e `Card` crus (177, 187). **Mockup aprovado em 2027-01-01** (lote 1, PRs 6 e 7) |
 | Seletor de hora e duração (base de `CampoHora`/`CampoDuracao`) | `components/TimePickerDialog.kt`, `components/input/TimeCompactField.kt` | Pendente | `Dialog` cru (198), sombra 18dp (210; `DESIGN.md` limita a 2dp), 5 raios fixos. **Mockup aprovado em 2027-01-01** (lote 1, PRs 3 a 5; aviso de limite do dia: mockup 2b, alternativa B, no PR 5). Foco na primeira parte nos três modos: decisão do dono, a validar no aparelho depois do PR 4 |
-| Excluir ponto | `components/ExcluirPontoDialog.kt` | Revisar | Parcial: `CleanOutlinedTextField` (129). **Mockup aprovado em 2027-01-01** (lote 1, PRs 1 e 2) |
+| Excluir ponto | `components/ExcluirPontoDialog.kt` | Concluída | 2027-01-01 (lote 1, PRs 1 e 2): sem ícone nem vermelho no cartão, `CampoTexto`, `BotaoPerigo`; falta ver no aparelho |
 | Diálogos de abertura (splash, registro rápido) | `MainActivity.kt` | Pendente | `AlertDialog` cru (127, 163) |
 | Nova versão, chamados na versão, retorno não importado | `navigation/RootNavGraph.kt` | Revisar | Parcial (trecho 235-420) |
 | Documentos de férias e visualizador de PDF | `screen/ferias/documentos/` | Revisar | Parcial: `DocumentosFeriasContent.kt:426` (`OutlinedTextField`), `DocumentoPdfPreview.kt:93` (`Dialog`) |
@@ -163,7 +163,7 @@ Depois do PR 5 do C-92 (Ausências, Férias, Ajustes de saldo):
   `screen/historicociclos/HistoricoCiclosScreen.kt:136`,
   `screen/settings/versoes/comparar/CompararVersoesComponentes.kt:91`,
   `screen/settings/backup/importacao/ImportarRevisao.kt:175`, `screen/settings/design/PrivacidadeSecoes.kt:33`.
-- **Campo de texto fora da família `Campo*`:** onboarding 7, `EdicaoPontoModal` 4, `ExcluirPontoDialog`,
+- **Campo de texto fora da família `Campo*`:** onboarding 7, `EdicaoPontoModal` 4,
   `DocumentosFeriasContent`, 3 buscas, `TimeCompactField`.
 - **`Switch` cru:** 7 em 5 arquivos (`WidgetConfigActivity`, `FeriadoCard`, `HorariosScreen`, `HistoryFeriados`,
   `OnboardingScreen`). **Seletor de data antigo:** 6 (onboarding 5, `HomeDialogs` 1).
