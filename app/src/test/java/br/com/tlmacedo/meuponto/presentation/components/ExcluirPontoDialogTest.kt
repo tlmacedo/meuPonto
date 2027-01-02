@@ -1,10 +1,13 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -150,6 +153,53 @@ class ExcluirPontoDialogTest {
         compose.waitForIdle()
 
         assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, ajusteDoTeclado())
+    }
+
+    @Test
+    fun `em tela baixa a janela abre com o modo padrao, que desloca`() {
+        // Só a altura informada muda: com um qualificador de paisagem de celular (menor lado abaixo de 600dp) o campo
+        // de texto nunca fica ocioso no Robolectric, nem com o relógio parado.
+        var aberta by mutableStateOf(false)
+        var recursos: Resources? = null
+        compose.setContent {
+            recursos = LocalContext.current.resources
+            MeuPontoTheme(temaForcado = "light") {
+                if (aberta) ExclusaoModal(ponto, "Entrada", onDismiss = {}, onConfirmar = {})
+            }
+        }
+        compose.runOnIdle {
+            val tela = checkNotNull(recursos)
+            @Suppress("DEPRECATION")
+            tela.updateConfiguration(Configuration(tela.configuration).apply { screenHeightDp = 411 }, null)
+            aberta = true
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Mover para a Lixeira?").assertIsDisplayed()
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN, ajusteDoTeclado())
+    }
+
+    @Suppress("DEPRECATION") // ADJUST_RESIZE: ver JanelaEncolheComTeclado
+    @Test
+    fun `se a janela sobrevive ao giro, o modo acompanha a altura nova`() {
+        abrir()
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, ajusteDoTeclado())
+
+        mudarAlturaDaTela(479)
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN, ajusteDoTeclado())
+
+        mudarAlturaDaTela(480)
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, ajusteDoTeclado())
+    }
+
+    /** Avisa a janela aberta da configuração nova, sem recriá-la. */
+    private fun mudarAlturaDaTela(alturaDp: Int) {
+        compose.runOnIdle {
+            val raiz = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
+            val nova = Configuration(raiz.resources.configuration).apply { screenHeightDp = alturaDp }
+            raiz.dispatchConfigurationChanged(nova)
+        }
+        compose.waitForIdle()
     }
 
     private fun ajusteDoTeclado(): Int = compose.runOnIdle {
