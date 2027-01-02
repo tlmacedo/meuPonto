@@ -53,12 +53,17 @@ class TrashCleanupWorker @AssistedInject constructor(
         /**
          * Agenda o worker para execução periódica.
          *
-         * Usa [ExistingPeriodicWorkPolicy.KEEP] para não reagendar se já estiver
-         * agendado com os mesmos parâmetros, evitando duplicação.
+         * Nas duas políticas fica uma tarefa só, pelo nome único.
          *
          * @param context Contexto da aplicação
+         * @param politica [ExistingPeriodicWorkPolicy.KEEP] no agendamento de toda partida: se a tarefa já existe, não mexe
+         * nela. [ExistingPeriodicWorkPolicy.UPDATE] só no reparo ([AgendadorTarefasApp.repararPeriodicas]): recria o
+         * trabalho no sistema, se ele se perdeu, sem mudar o prazo
          */
-        fun schedule(context: Context) {
+        fun schedule(
+            context: Context,
+            politica: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP
+        ) {
             val constraints = Constraints.Builder()
                 .setRequiresBatteryNotLow(true)
                 .setRequiresStorageNotLow(true)
@@ -72,7 +77,7 @@ class TrashCleanupWorker @AssistedInject constructor(
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                politica,
                 workRequest
             )
 

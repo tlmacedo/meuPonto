@@ -45,6 +45,7 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -189,11 +190,28 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
      * C-100: o bloqueio automático conta o tempo do app inteiro fora da tela, não o de cada Activity
      * (trocar entre a tela principal e a de bloqueio não é sair). O `ON_STOP` do processo chega cerca
      * de 700 ms depois de a última Activity parar. Os dois avisos chegam na thread principal.
+     *
+     * P18 (C-122): a primeira tela de cada processo também repara as periódicas que perderam o trabalho no agendador do
+     * sistema. Só aqui, e não na partida: sem tela, o processo pode ter nascido da própria tarefa, e o reparo a perderia.
      */
     private fun acompanharSegundoPlano() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
-                override fun onStart(owner: LifecycleOwner) = controleDeBloqueio.aoVoltarAoPrimeiroPlano()
+                // Uma vez por processo: este aviso vem a cada volta ao app. Só na memória e só na thread principal.
+                private var reparoPedido = false
+
+                override fun onStart(owner: LifecycleOwner) {
+                    controleDeBloqueio.aoVoltarAoPrimeiroPlano()
+                    if (reparoPedido) return
+                    reparoPedido = true
+                    applicationScope.launch {
+                        // Não é o atraso retirado na 12.0.0. Na instalação nova, o reparo logo depois do primeiro
+                        // agendamento interrompe a primeira execução da tarefa e pode perdê-la (medido, spec §8.6).
+                        delay(ESPERA_DO_REPARO)
+                        // Lido depois da espera: a exclusão de conta pode começar durante ela, e cancela as tarefas.
+                        if (!marcadorExclusao.existe()) agendadorTarefas.repararPeriodicas()
+                    }
+                }
 
                 override fun onStop(owner: LifecycleOwner) = controleDeBloqueio.aoIrParaSegundoPlano()
             }
@@ -318,5 +336,8 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     private companion object {
         const val TAG = "MeuPontoPartida"
+
+        /** Da primeira tela do processo ao reparo das periódicas, em ms. Ver [acompanharSegundoPlano]. */
+        const val ESPERA_DO_REPARO = 10_000L
     }
 }
