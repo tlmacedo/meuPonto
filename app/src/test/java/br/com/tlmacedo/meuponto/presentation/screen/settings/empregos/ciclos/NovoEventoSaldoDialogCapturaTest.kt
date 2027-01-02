@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollTo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -28,13 +30,15 @@ class NovoEventoSaldoDialogCapturaTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun gravar(nome: String, tema: String, fonte: Float = 1f) {
+    private fun gravar(nome: String, tema: String, fonte: Float = 1f, noFim: Boolean = false) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema) {
                 NovoEventoSaldoDialog(onDismiss = {}, onConfirm = { _, _, _, _ -> }, hoje = LocalDate.of(2026, 12, 1))
             }
         }
+        // A justificativa é o último campo.
+        if (noFim) composeRule.onNode(hasSetTextAction()).performScrollTo()
         composeRule.onNode(isDialog()).captureRoboImage("src/test/snapshots/novo-evento-saldo/$nome.png")
     }
 
@@ -47,4 +51,8 @@ class NovoEventoSaldoDialogCapturaTest {
     @Test
     @Config(qualifiers = "pt-rBR-w800dp-h610dp-xhdpi")
     fun janela_baixa_escuro_fonte2x() = gravar("janela_baixa_escuro_fonte2x", "dark", 2f)
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w800dp-h610dp-xhdpi")
+    fun janela_baixa_rolada_escuro_fonte2x() = gravar("janela_baixa_rolada_escuro_fonte2x", "dark", 2f, noFim = true)
 }
