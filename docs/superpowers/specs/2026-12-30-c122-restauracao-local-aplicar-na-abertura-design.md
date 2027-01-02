@@ -1,13 +1,13 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 13 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
+Data: 2026-12-30, revisão 14 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. A **medição curta** da
 P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde: não há pergunta aberta (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
 (seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
-A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). M1, M2 e M4 foram medidas no
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -37,7 +37,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 ## 2. Decisões do dono
 
 As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
-desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. Todas pela ferramenta de perguntas.
+desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -86,6 +86,7 @@ desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem
 | P33 | T6 no primeiro uso: **só a pergunta e o aviso** |
 | P34 | Falhas do preparo: **só a mensagem**, sem o prefixo "Erro ao importar pacote completo: " |
 | P35 | T2 e T3: **mostrar "Concluindo…"** no botão depois do "Entendi" |
+| P36 | T1 depois de uma nova tentativa que falhou, com fonte 2,0×: **"Aceitar que role"**. O aviso de não desinstalar pode precisar de rolagem nesse caso (seção 14) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -1295,12 +1296,17 @@ que foi aprovado. T1 a T4 são código do PR 4; **T5 e T6, do PR 5**. Títulos e
 pelo sistema), segue para a `MainActivity`.
 
 - **Molde:** o de `BloqueioScreen`: miolo que rola e botões presos na base. Ícone `Restaurar`, que some com fonte 2,0×. "Não desinstale…" é o
-  primeiro item do cartão, em destaque, para ficar visível com fonte 2,0× sem rolar.
+  primeiro item do cartão, em destaque, para ficar visível com fonte 2,0× sem rolar. **Exceção (P36):** o estado depois de uma tentativa que falhou, abaixo.
 - **Um texto só** para os oito motivos de `MotivoParada`, inclusive `SINCRONIZACAO_RECUSADA` (P13, P24). O motivo vai no diagnóstico.
 - **Depois de uma tentativa que falhou (P26, seção 9):** a frase entra entre o texto de abertura e o cartão, como mensagem de apoio, na cor normal
   de texto, sem cor de erro. É anunciada ao leitor de tela (`liveRegion` educada, como o erro da `BloqueioScreen`). SUPOSIÇÃO (S28): lá o texto surge
   com a tela já aberta; aqui ele pode nascer junto com ela e não ser anunciado. O TalkBack prova; se falhar, a frase entra logo depois do primeiro desenho.
-  **A mostrar ao dono antes do código do PR 4:** o desenho existe só como alternativa, no Escuro 1 e com fonte normal; faltam Claro e fonte 2,0×.
+  **Mostrado ao dono e decidido em 01/01/2027, à noite (P36).** O desenho que faltava, no Claro com fonte normal e 2,0×, foi visto por ele; o do Escuro 1 já existia, com
+  fonte normal.
+- **Fonte 2,0× nesse estado (P36):** a frase empurra o cartão, e ao abrir o aviso "Não desinstale o app nem limpe os dados dele." pode não aparecer inteiro. No mockup, a
+  360 × 760, só a primeira linha dele aparece (medida do HTML, não do app). O dono aceitou que role. **A decisão de 01/01/2027 (noite) substitui, só nesse estado e com fonte 2,0×,** a
+  exigência do molde, "para ficar visível com fonte 2,0× sem rolar". Sem a frase, e com fonte normal, ela continua valendo. Nos dois casos a tela é uma só, com os
+  mesmos textos na mesma ordem, os dois botões ficam sempre à vista e o cartão inteiro é alcançável ao rolar.
 - **"Tentar de novo"** reinicia o processo (seção 9).
 - **"Enviar diagnóstico"** compartilha **texto** (`ACTION_SEND`, `text/plain`): motivo, item, etapa, nomes de estado, contagens e tamanhos, espaço
   livre, versões do app, do banco e do Android. Sem nome de arquivo, emprego, conta ou conteúdo. O destinatário vai em `EXTRA_EMAIL` (P27),
@@ -1782,6 +1788,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - T5: cada entrada fica indisponível só com a outra restauração em andamento, com a explicação à vista; o andamento pela lista aparece e some na falha.
 - T6: os textos dos três lugares com `.db` solto; com ZIP, os de hoje. Falha do preparo sem prefixo; na nuvem, mensagens iguais às de hoje.
 - Capturas Roborazzi de T1, T2, T3, T5 e T6: claro, escuro e 360dp com fonte 2,0×, com o fim do texto da T6 alcançável ao rolar.
+  A T1 também com a frase da nova tentativa; a 2,0×, uma captura ao abrir e outra rolada, que mostra o cartão inteiro (P36).
 
 **Só o aparelho ou o emulador prova**
 
@@ -1817,12 +1824,12 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     que fica de fora está no R12. Durante a Parada nada é prometido sobre tarefas.
 16. Condição **cumprida em 01/01/2027**: a medição curta da P18 (seção 15.1) passou nas APIs 36 e 26, com os resultados e os limites escritos na seção 15.2. As duas
     medições anteriores tinham sido feitas e não passaram. O PR 3 pode começar. No app real, o item 15 ainda depende da conferência do PR 3.
-17. As telas mostram os textos finais da seção 14, cabem em 360dp com fonte 2,0× (rolando quando preciso) e a restauração da nuvem mantém as mensagens de hoje.
+17. As telas mostram os textos finais da seção 14, cabem em 360dp com fonte 2,0× (rolando quando preciso; na T1, a rolagem do aviso de não desinstalar só é aceita no caso da P36) e a restauração da nuvem mantém as mensagens de hoje.
 
 ## 19. Perguntas em aberto para o dono
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
-As P23 a P35, dos mockups, também, à tarde.
+As P23 a P35, dos mockups, também, à tarde, e a P36, à noite.
 **Não há pergunta aberta nesta spec.**
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
@@ -1838,6 +1845,12 @@ decidiu que o PR 3 começa.
 | P20 | Na instalação nova, a execução **interrompida com trabalho** é aceitável? Na segunda medição, 11 de 12 concluíram depois sem abrir o app; na outra, a conclusão não foi observada | **Aceitável, só registrar.** A medição conta quantas foram e segue; só perda de trabalho para o PR 3. Vale em todas as etapas e no app real (confirmado por ele no mesmo dia) |
 | P21 | O empurrão na API 36 vale também na medição curta? | **Pode ser usado, anotando onde foi usado** (células "com empurrão") |
 | P22 | Medir também a entrega que cai perto do fim da espera, cerca de 10 s depois da abertura? | **Medir de propósito, separada do critério de parada.** A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono. **Resultado, 01/01/2027:** levado a ele; o PR 3 começa, e a colisão fica registrada como não reproduzida, frequência de perda não medida |
+
+**P36, fechada em 01/01/2027, à noite.**
+
+| # | Pergunta | Decisão do dono |
+| --- | --- | --- |
+| P36 | Na T1, depois de tentar de novo e falhar, com fonte 2,0×, a frase "Tentamos agora e ainda não deu certo." empurra o cartão, e só a primeira linha de "Não desinstale o app nem limpe os dados dele." aparece sem rolar. Aceitar? | **"Aceitar que role".** Mantém uma tela só; a exceção para fonte 2,0× fica registrada na seção 14 |
 
 ## 20. Registro de revisão
 
@@ -2098,3 +2111,13 @@ espera como suposição a medir, ou diz que o número da etapa (i) ainda vai ao 
 | Perda com o prazo já vencido reparada, só para perda produzida pelo roteiro | 8.6, S25, R12 | Etapa (g) |
 | Colisão no fim da espera: não reproduzida, frequência de perda não medida | 2, 8.6, 15.2, 19, R12 | Etapa (i) |
 | O PR 3 começa | 2, 15.1, 15.3, 18, 19 | Dono, 01/01/2027 |
+
+## 32. O que a revisão 14 mudou
+
+**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, nenhum texto de tela mudou e a P18 não foi tocada.** Esta revisão só registra uma decisão do dono sobre a T1.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| P36: na T1, depois de uma tentativa que falhou e com fonte 2,0×, o aviso de não desinstalar pode precisar de rolagem. Substitui, só nesse caso, a exigência de ficar visível sem rolar | 2, 14, 18, 19 | Dono, 01/01/2027, à noite |
+| A pendência de mostrar o estado da nova tentativa antes do código do PR 4 está cumprida | 14 | Mockup visto pelo dono no mesmo dia |
+| Captura da T1 com a frase, ao abrir e rolada | 17 | Consequência |
