@@ -685,7 +685,8 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 - [x] As três telas do app vão para ela com o portão fechado, inclusive quando recriadas com estado salvo; com
   `AGUARDANDO_DESBLOQUEIO`, reiniciam o processo. S8: criá-las não
   cria arquivo nem abre o banco. Se criar, achar o `init` responsável e injetá-lo com `Lazy`.
-- [x] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`. Com `preparando/`, usa-o como hoje.
+- [x] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`, só enquanto a T2 espera o "Entendi": ignorá-lo na partida inteira perderia a
+  navegação a cada giro (ajuste de revisão do PR 4, 02/01/2027; spec §7.6). Com `preparando/`, usa-o como hoje.
 - [x] Diagnóstico (P27): `ACTION_SEND` de texto, com `SUPORTE_EMAIL` em `EXTRA_EMAIL`, sem nova cópia do endereço. Testes: o destinatário está preenchido; o
   **texto** falha se trouxer nome de arquivo, emprego, e-mail ou caminho de foto → commit.
 
@@ -697,8 +698,15 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
   novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
 - [x] Implementar → commit. Catracas, suíte completa → PR (o PR ainda não foi aberto).
 
-**Estado em 02/01/2027:** Tarefas 4.1 a 4.3 implementadas na branch `feat/c122-pr4-telas`, sem PR e sem revisão. Por provar, só no emulador: o trabalho das duas filas no `dumpsys`,
+**Estado em 02/01/2027:** Tarefas 4.1 a 4.3 implementadas na branch `feat/c122-pr4-telas`, sem PR, com a rodada 1 da revisão feita (abaixo). Por provar, só no emulador: o trabalho das duas filas no `dumpsys`,
 com a partida iniciada pela própria fila; a frase depois do reinício de verdade (S27), a volta pelos recentes e o TalkBack (S28). Os testes JVM cobrem o `Intent`, não o encerramento real do processo.
+
+**Revisão do PR 4, rodada 1 (02/01/2027).** Revisores: subagentes Sonnet, comum e adversária, porque o Codex está no limite de uso. Ajustes só em testes e documentos:
+
+- [x] Testes que pegam aviso trocado ou ausente, conclusão não chamada na partida e diálogo fora da `MainActivity`, cada um provado por mutação; e dois de caracterização: lista ilegível em
+  `aplicado/` e queda no meio do apagar do "Entendi" (spec §17).
+- [x] Decisão do dono sobre a lista ilegível: P42, fica como está. Estado salvo: texto ajustado ao código. Resíduos R16 a R19 na spec §13, a rever no PR 5.
+- As conferências de emulador das Tarefas 4.1 e 4.2 seguem abertas.
 
 **Aparelho (PR 4):** só uso normal, com backup e restauração. T1, notificação e diálogos são forçados em **emulador**.
 
@@ -725,6 +733,8 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Rever o R15 (spec §13): o preparo cancelado ou com falha apaga só `preparando/` e deixa `restauracao_local/` vazia, e com ela um erro passageiro na
   partida vira Parada. A partir do PR 4, a partida seguinte com o portão aberto a remove depois do passo 4 (spec §7.6); a janela do risco vai da falha ou do
   cancelamento do preparo até essa remoção. Apontado na rodada 3 da revisão do PR 3; levar ao dono, como pergunta, se e como tratar.
+- [ ] Rever os R16 a R19 (spec §13), da revisão do PR 4, e levá-los ao dono como perguntas: `Error` num passo da conclusão; foto que pode subir duas vezes com o `REPLACE`; falha
+  permanente que repete a T2 e, conforme a ação, os recálculos; e **preparo novo sobre `aplicado/pacote.lista`**: recusar ou aceitar por escrito.
 - [ ] Inverter primeiro os testes de `RestauracaoLocalJanelaTest`: durante o preparo, o caminho oficial tem banco, o DAO
   responde e uma queda deixa tudo igual. Falham com o código atual.
 - [ ] Os outros três testes passam a fazer preparo, confirmação, aplicação e **só então** abrir o Room. Extrair um

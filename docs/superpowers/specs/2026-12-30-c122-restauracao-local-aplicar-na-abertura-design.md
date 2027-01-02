@@ -1,13 +1,13 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 15 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
+Data: 2026-12-30, revisão 16 de 2027-01-02. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. A **medição curta** da
-P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde. Não há pergunta esperando resposta; seguem sem decisão uma correção preventiva (P39 e R14) e o R15, a rever no PR 5 (seção 19).
+P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde. Não há pergunta esperando resposta; seguem sem decisão uma correção preventiva (P39 e R14) e os R15 a R19, a rever no PR 5 (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
 (seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
-A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P41, da revisão e da conferência do PR 3, e a conferência das cinco periódicas no app real (seção 33). M1, M2 e M4 foram medidas no
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P41, da revisão e da conferência do PR 3, e a conferência das cinco periódicas no app real (seção 33). A 16 registra a P42 e a rodada 1 da revisão do PR 4 (seção 34). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -37,7 +37,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 ## 2. Decisões do dono
 
 As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
-desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas. As P37 a P41 são de 01/01/2027, da revisão e da conferência do PR 3.
+desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas. As P37 a P41 são de 01/01/2027, da revisão e da conferência do PR 3. A P42 é de 02/01/2027, da revisão do PR 4.
 
 | # | Decisão |
 | --- | --- |
@@ -92,6 +92,7 @@ desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem
 | P39 | 01/01/2027, sobre o processo que nasce antes do desbloqueio: **"Reproduzir no emulador antes de decidir"**. Resultado: **não reproduzido** (seção 7.1, R14). A correção preventiva sugerida pela revisão não foi adotada nem decidida |
 | P40 | 01/01/2027, sobre a falta de trabalho antes do reparo, no app real: **"Não conta; seguir"** (seção 15.2) |
 | P41 | 01/01/2027, sobre o erro inesperado na partida: **"Seguir a spec: sem pasta, o app abre"** (seção 7.1) |
+| P42 | 02/01/2027, sobre a lista do pacote ilegível em `aplicado/`: **"Manter como está (Recomendada)"** (seção 7.6) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -773,7 +774,8 @@ encontrou ou produziu e que está no disco quando o portão abre. A bifurcação
    a si mesmo: não resgata as outras tarefas que ficaram sem trabalho no sistema** (M9, seção 8.2). Por isso o passo também troca, com
    `REPLACE`, as filas de chamados e de fotos (P18, seção 8.6). As periódicas não dependem deste passo: o reparo delas é
    na primeira abertura de tela do processo, e não numa partida em segundo plano.
-   O passo roda mesmo que os passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado, e em toda partida
+   O passo roda mesmo que os passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado (**exceção:** com `aplicado/`, um `Error`,
+   como `OutOfMemoryError`, num deles pula os seguintes neste processo, e a partida seguinte repete: R16), e em toda partida
    com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se ela estava vazia, é removida
    depois deste passo, com uma remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
 
@@ -789,6 +791,9 @@ registra, o app abre e a próxima partida a repete. Queda entre fazer a ação e
 primeiro uso grava o mesmo valor; limpar as referências só faz o próximo backup rodar; `refazer_recalculos` só desmarca, o
 recálculo parte dos mesmos pontos, e a cópia das notificações só cria a de emprego que não tem
 (`garantirParaEmpregosSemConfiguracao`).
+
+**Lista ilegível em `aplicado/` (P42).** Nenhuma ação roda, o erro fica no log, a pasta e a lista ficam, e o aviso T2 volta a cada abertura até
+resolver pelo suporte. Os passos 1, 3 e 4 não dependem da lista e rodam: `antigo/` sai no passo 1, como sempre.
 
 **O que não depende de ordem.** A escolha entre primeiro uso e tela inicial observa a preferência e o banco
 (`MainViewModel.isPrimeiraExecucao`): só vai ao primeiro uso se a marca faltar **e** não houver emprego. Num backup com
@@ -815,7 +820,8 @@ ocupado até a pessoa abrir o app.
 
 **Telas recriadas pelo sistema.** O Android pode recriar a `MainActivity` com o estado salvo antes da restauração, apontando para
 emprego ou ponto que não existem mais. Se a partida encontrou **ou produziu** `aplicado/`, ela ignora o estado salvo e começa do
-início.
+início **enquanto o aviso T2 espera o "Entendi"**, e não durante a partida inteira: depois dele, o que a tela guarda já é do banco novo, e ignorá-lo
+perderia a navegação a cada giro. *(Ajuste de revisão do PR 4, 02/01/2027, para o texto dizer o que o código faz; não é decisão do dono.)*
 
 ## 8. O portão
 
@@ -1313,6 +1319,10 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R13 | Nome de uma entrada do ZIP alterado depois de o backup ser gerado | Não é percebido: o CRC cobre só o conteúdo, e o nome não é comparado com o índice central. A foto sai com outro nome ou é ignorada. Conferir exigiria ler o índice inteiro |
 | R14 | Processo que nasce antes do primeiro desbloqueio e continua vivo depois dele (P39, seção 7.1). **Risco não reproduzido**, nem provado nem descartado | O portão fica fechado nesse processo, e `ReagendarLembretesReceiver` retorna sem rearmar os lembretes (leitura de código). Uma partida com o portão aberto os rearma (seção 8). A correção preventiva sugerida pela revisão, encerrar o processo ao detectar o desbloqueio, **não foi adotada nem decidida** |
 | R15 | Pasta `restauracao_local/` **vazia**, que sobra de um preparo cancelado ou com falha: `PreparoRestauracao.encerrar` apaga só `preparando/`. Só existe a partir do PR 5, que liga o preparo | A partida normal trata a pasta vazia como nada a fazer, mas num erro inesperado ela conta como existente (7.1), e um erro passageiro vira Parada sem haver restauração. A partida seguinte tenta de novo. A partir do PR 4, a partida seguinte com o portão aberto remove a pasta vazia depois do passo 4, e o "Entendi" também não a deixa para trás (7.6): a janela do risco vai da falha ou do cancelamento do preparo até essa remoção. **A rever no PR 5**; nada muda agora |
+| R16 | `Error` (por exemplo `OutOfMemoryError`) num passo da conclusão com `aplicado/`: `ConclusaoDaRestauracao.tentar` só captura `Exception` | Os passos seguintes não rodam **neste processo**, inclusive o 4 (exceção escrita na 7.6). O "Entendi" fecha o aviso, a pasta fica e a partida seguinte repete. **A rever no PR 5, levar ao dono**; nada muda agora |
+| R17 | A troca das duas filas com `REPLACE` roda em toda partida que encontra `restauracao_local/`. Com `aplicado/` ou `preparando/`, isso se repete até o "Entendi" conseguir limpar | A 8.6 já aceita cortar um envio em andamento. Falta dizer: se o corte cair entre o envio da foto e a marcação de sincronizado (`CloudSyncQueueWorker`), **a mesma foto pode subir duas vezes**. Leitura de código, não reproduzido. **A rever no PR 5, levar ao dono**; nada muda agora |
+| R18 | Falha permanente com `aplicado/`: lista ilegível (P42) ou ação que sempre falha | A T2 volta a cada abertura, e os passos 3 e 4 se repetem a cada partida, inclusive em segundo plano. Se a ação que falha não for a `refazer_recalculos`, esta desmarca de novo a cada vez, e os recálculos rodam de novo em toda partida; com a lista ilegível, não, porque nenhuma ação roda. **A rever no PR 5, levar ao dono**; nada muda agora |
+| R19 | Preparo novo com `aplicado/pacote.lista` no disco, isto é, com ação pendente: `PreparoRestauracao` aceita `aplicado/` como sobra e a apaga. Só existe a partir do PR 5, que liga o preparo | Se o preparo novo falhar ou for cancelado depois disso, a ação pendente se perde: nenhuma partida a repete. **A rever no PR 5, levar ao dono**: recusar o preparo nesse caso ou aceitar por escrito; nada muda agora |
 
 ## 14. Telas e textos
 
@@ -1847,6 +1857,11 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - T1: a frase da nova tentativa só aparece com o extra e o portão fechado; só "Tentar de novo" o põe. O texto é o mesmo nos oito motivos.
 - Diagnóstico: o destinatário está em `EXTRA_EMAIL` e não no texto, que não traz nome de arquivo, emprego nem conta.
 - T2 e T3: sem data; "Concluindo…" do toque até fechar, um toque só; fecha mesmo com passo ou limpeza que falhou.
+- T2 e T3: cada aviso mostra o título e o texto dele, iguais aos da seção 14, e nenhum do outro, antes e depois do toque.
+- Partida: com o portão aberto, `MeuPontoApplication.onCreate` inicia a conclusão (7.6) uma vez, mesmo sem tela; com o portão fechado, nenhuma.
+- `MainActivity` composta: sem aviso não há diálogo; com aviso ele aparece, e o "Entendi" chega à conclusão. O estado salvo só é ignorado enquanto a T2 espera.
+- Lista ilegível em `aplicado/` (P42), em duas partidas seguidas: nenhuma ação roda, a lista e a pasta ficam, e a T2 volta.
+- Queda no meio do apagar do "Entendi", com `aplicado/` e com `preparando/`: a partida seguinte abre, avisa de novo e termina de apagar.
 - T5: cada entrada fica indisponível só com a outra restauração em andamento, com a explicação à vista; o andamento pela lista aparece e some na falha.
 - T6: os textos dos três lugares com `.db` solto; com ZIP, os de hoje. Falha do preparo sem prefixo; na nuvem, mensagens iguais às de hoje.
 - Capturas Roborazzi de T1, T2, T3, T5 e T6: claro, escuro e 360dp com fonte 2,0×, com o fim do texto da T6 alcançável ao rolar.
@@ -1891,8 +1906,8 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 ## 19. Perguntas em aberto para o dono
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
-As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P41, da revisão e da conferência do PR 3, são de 01/01/2027.
-**Não há pergunta esperando resposta nesta spec.** Duas coisas seguem **sem decisão**: a correção preventiva do R14 (o dono pediu para reproduzir antes de decidir, P39, e o caso não foi reproduzido) e o R15, a pasta de trabalho vazia, pendência a rever no PR 5, quando será levada ao dono como pergunta.
+As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P41, da revisão e da conferência do PR 3, são de 01/01/2027. A P42, da revisão do PR 4, é de 02/01/2027.
+**Não há pergunta esperando resposta nesta spec.** Seguem **sem decisão** a correção preventiva do R14 (o dono pediu para reproduzir antes de decidir, P39, e o caso não foi reproduzido) e o R15, a pasta de trabalho vazia, pendência a rever no PR 5, quando será levada ao dono como pergunta. Também os R16 a R19, da revisão do PR 4, do mesmo modo.
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
 plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137.
@@ -1924,6 +1939,12 @@ decidiu que o PR 3 começa.
 | P39 | Se o processo nascer antes do primeiro desbloqueio, os lembretes podem não ser rearmados. O que fazer? | **"Reproduzir no emulador antes de decidir".** Resultado: não reproduzido (seção 7.1). Fica o R14, sem mudança de código |
 | P40 | No app real, instalação nova, faltava trabalho em periódicas `ENQUEUED` **antes** do reparo; depois da espera, as cinco tinham trabalho em 5 de 5 voltas, nas duas APIs. Essa falta conta como perda? Limites: não foi observado se voltariam sem o reparo, e as execuções interrompidas com trabalho não foram contadas | **"Não conta; seguir".** |
 | P41 | Num erro inesperado na partida, o código fecha o portão mesmo para quem nunca restaurou; a seção 7.1 diz que sem estado ativo o app abre. O que fazer? | **"Seguir a spec: sem pasta, o app abre".** Feito no PR 3, sem estado nem arquivo novo; a regra está na seção 7.1 |
+
+**P42, respondida em 02/01/2027, na revisão do PR 4.**
+
+| # | Pergunta | Decisão do dono |
+| --- | --- | --- |
+| P42 | Se, depois de uma restauração já aplicada, a lista do pacote ficar ilegível (arquivo corrompido em `aplicado/`), o que o app deve fazer com o aviso "Backup restaurado"? | **"Manter como está (Recomendada)".** Segue a spec: nada é apagado, o erro fica no log, as ações finais não rodam e o aviso volta a cada abertura até resolver pelo suporte. Sem mudança de código |
 
 ## 20. Registro de revisão
 
@@ -2017,6 +2038,15 @@ iniciou o processo. O dono trocou a regra (P18, seção 2), e a seção 28 diz o
 | Nenhum teste separava "comprovadamente ausente" de "não existe" | Teste com um arquivo comum no lugar do pai da pasta (17) |
 | O caminho da pasta de trabalho era montado em três lugares | Uma função só, que apenas monta o caminho; sem mudança de comportamento |
 | Pasta de trabalho vazia, sobra de um preparo, faz um erro passageiro virar Parada | R15, a rever no PR 5; sem mudança de comportamento (13) |
+
+**Revisão do código do PR 4, rodada 1 (02/01/2027): duas, comum e adversária, feitas por subagentes Sonnet**, porque o Codex está no limite de uso. Nenhum comportamento mudou:
+
+| Apontamento | Como foi resolvido |
+| --- | --- |
+| Os testes não pegavam aviso trocado, ausente, nem a conclusão que não é chamada na partida | Testes novos (17) |
+| Lista ilegível em `aplicado/`: o aviso volta sempre | P42: fica como está (7.6) |
+| O texto dizia que o estado salvo é ignorado na partida inteira | Texto ajustado ao código (7.6) |
+| `Error` num passo, foto em duplicata, falha permanente e preparo novo sobre ação pendente | R16 a R19, a rever no PR 5 (13) |
 
 ## 21. O que a revisão 3 cortou e por quê
 
@@ -2226,3 +2256,16 @@ comportamentos novos são dois: o valor que o telefone manda ao relógio com o p
 | P41: erro inesperado com a pasta de trabalho comprovadamente ausente abre o app | 2, 7.1, 8.3, 19, 20 | Dono, 01/01/2027 |
 | Conferência das cinco periódicas no app real, com os limites ao lado | 8.6, 15.2, 16 (S22, S24, S26), 18 | Emulador e aparelho, 01/01/2027 |
 | Revisões do PR 3 feitas pelo Sonnet | 20 | Codex no limite de uso |
+
+## 34. O que a revisão 16 mudou
+
+**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e nenhum comportamento mudou.** Esta revisão registra a resposta do dono à P42 e a rodada 1 da revisão do PR 4.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| P42: lista ilegível em `aplicado/` fica como está | 2, 7.6, 19 | Dono, 02/01/2027 |
+| O estado salvo só é ignorado enquanto a T2 espera o "Entendi" | 7.6 | Ajuste de revisão: o texto passa a dizer o que o código faz |
+| Um `Error` num passo é exceção à regra de o passo 4 rodar sempre | 7.6, 13 (R16) | Revisão do PR 4; leitura de código |
+| R17 a R19, a rever no PR 5 | 13, 19 | Revisão do PR 4; leitura de código |
+| Testes dos avisos, da partida, da `MainActivity`, da lista ilegível e da queda na limpeza | 17 | Revisão do PR 4 |
+| Revisão do PR 4 feita por Sonnet | 20 | Codex no limite de uso |
