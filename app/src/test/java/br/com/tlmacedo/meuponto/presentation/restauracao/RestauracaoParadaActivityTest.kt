@@ -194,8 +194,10 @@ class RestauracaoParadaActivityTest {
     private val telas = listOf(MainActivity::class.java, BloqueioActivity::class.java, WidgetConfigActivity::class.java)
 
     private fun arquivosDoApp(): Set<String> =
-        // O arquivo do Firebase é da inicialização dele, que o teste imita e que no aparelho há em toda partida.
-        File(app.applicationInfo.dataDir).walkTopDown().filterNot { it.name.startsWith("FirebaseHeartBeat") }.map { it.path }.toSet()
+        // Os do Firebase são da inicialização dele, que o teste imita: no aparelho há em toda partida, com ou sem tela.
+        File(app.applicationInfo.dataDir).walkTopDown()
+            .filterNot { it.path.substringAfter("dataDir").contains("firebase", ignoreCase = true) }
+            .map { it.path }.toSet()
 
     @Test
     fun `as tres telas abrem a parada, tambem recriadas, sem criar arquivo nem banco`() {
