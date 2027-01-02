@@ -525,4 +525,26 @@
     <string name="backup_restauracao_banco_ocupado">O app ainda estava gravando dados. Nada foi alterado nos seus dados. Feche o app, abra de novo e repita a restauração.</string>
     <string name="backup_restauracao_nao_concluida">A restauração não foi concluída. Nada foi alterado nos seus dados. Verifique a conexão e o espaço livre e tente novamente.</string>
     <string name="backup_restauracao_falha_grave">A restauração falhou e pode ter afetado os dados. Não desinstale o app nem limpe os dados dele: há uma cópia de segurança no aparelho. Procure o suporte.</string>
+
+    <!-- Restauração local aplicada na abertura (C-122): aviso na primeira tela -->
+    <string name="backup_aviso_restaurado_titulo">Backup restaurado</string>
+    <string name="backup_aviso_restaurado_texto">O app está com os dados do backup.</string>
+    <string name="backup_aviso_nao_concluida_titulo">A restauração não foi concluída</string>
+    <string name="backup_aviso_nao_concluida_texto">Seus dados estão como antes dela. Para usar o backup, repita a restauração.</string>
+    <string name="backup_aviso_concluindo">Concluindo…</string>
+
+    <!-- Tela de restauração parada (C-122): abre no lugar do app -->
+    <string name="backup_parada_titulo">A restauração não terminou</string>
+    <string name="backup_parada_abertura">O app não conseguiu concluir a restauração do backup. Nada foi apagado.</string>
+    <string name="backup_parada_tentou_agora">Tentamos agora e ainda não deu certo.</string>
+    <string name="backup_parada_nao_desinstale">Não desinstale o app nem limpe os dados dele.</string>
+    <string name="backup_parada_suspenso">O registro automático, os lembretes e o backup automático ficam parados até isso se resolver. Anote seus horários para registrar depois.</string>
+    <string name="backup_parada_suporte">Se tentar de novo não resolver, envie o diagnóstico ao suporte.</string>
+    <string name="backup_parada_tentar_de_novo">Tentar de novo</string>
+    <string name="backup_parada_enviar_diagnostico">Enviar diagnóstico</string>
+
+    <!-- Notificação de restauração parada (C-122). O título é o da tela -->
+    <string name="backup_notificacao_canal">Restauração de backup</string>
+    <string name="backup_notificacao_canal_descricao">Avisa quando uma restauração de backup não termina.</string>
+    <string name="backup_notificacao_texto">Toque para resolver. O registro automático de ponto, os lembretes e o backup automático estão parados.</string>
 </resources>

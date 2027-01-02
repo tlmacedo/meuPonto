@@ -312,6 +312,22 @@ class MigracaoManager @Inject constructor(
     }
 
     /**
+     * Desmarca os quatro recálculos de ponto e a cópia da configuração de notificações, para [executarMigracoesPendentes]
+     * os refazer sobre um banco restaurado que nunca passou por eles (C-122, spec §12).
+     *
+     * A marca do apelido fica: refazê-la gravaria o apelido do aparelho por cima do que veio no backup.
+     */
+    suspend fun desmarcarRecalculos() {
+        context.migracaoDataStore.edit { marcas ->
+            marcas -= MIGRACAO_V7_1_TOLERANCIA_INTERVALO
+            marcas -= MIGRACAO_HORA_CONSIDERADA_20260604
+            marcas -= MIGRACAO_TOLERANCIAS_ATUALIZACAO_20260607
+            marcas -= MIGRACAO_HORA_CONSIDERADA_ALMOCO_PRINCIPAL_20260621
+            marcas -= MIGRACAO_CONFIG_NOTIFICACOES_ROOM_202605
+        }
+    }
+
+    /**
      * Força a reexecução de uma migração específica.
      * Útil para debug ou correções manuais.
      */

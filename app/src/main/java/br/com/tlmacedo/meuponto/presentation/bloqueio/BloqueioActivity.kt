@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.presentation.restauracao.desviarComPortaoFechado
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -35,6 +36,8 @@ class BloqueioActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // C-122: o sistema recria o topo da tarefa direto, sem passar pela MainActivity.
+        if (desviarComPortaoFechado()) return
         AplicadorDeVisibilidade.acompanhar(this, preferenciasRepository)
         enableEdgeToEdge()
         // Em toda instância: é o que entrega o resultado a esta tela depois de uma recriação.

@@ -60,6 +60,7 @@ import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AplicadorDeVisibilidade
+import br.com.tlmacedo.meuponto.presentation.restauracao.desviarComPortaoFechado
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -83,6 +84,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (desviarComPortaoFechado()) return
         AplicadorDeVisibilidade.acompanhar(this, preferenciasRepository)
         setResult(Activity.RESULT_CANCELED)
 
@@ -95,12 +97,7 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val resolvido = resolverWidget(appWidgetId)
-        if (resolvido == null) {
-            finish()
-            return
-        }
-        val (widget, titulo) = resolvido
+        val (widget, titulo) = resolverWidget(appWidgetId) ?: return finish()
         val tipo = widget::class.simpleName ?: titulo
 
         setContent {

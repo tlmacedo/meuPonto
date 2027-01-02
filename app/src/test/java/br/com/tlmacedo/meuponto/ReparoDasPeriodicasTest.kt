@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto
 
 import android.app.Activity
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -9,7 +11,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.impl.WorkManagerImpl
+import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.NotificacaoDeParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
@@ -42,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
@@ -74,6 +79,7 @@ class ReparoDasPeriodicasTest {
     private inner class Processo(anexada: PartidaSimulada = PartidaSimulada(context).anexar()) {
         val agendador = mockk<AgendadorTarefasApp>(relaxed = true)
         val bloqueio = mockk<ControleDeBloqueio>(relaxed = true)
+        val conclusao = mockk<ConclusaoDaRestauracao>(relaxed = true)
         private val relogio = TestCoroutineScheduler()
         private val escopo = CoroutineScope(SupervisorJob() + StandardTestDispatcher(relogio))
         private val dono = ProcessLifecycleOwner::class.java.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
@@ -85,7 +91,7 @@ class ReparoDasPeriodicasTest {
             every { ProcessLifecycleOwner.get() } returns dono
             if (PortaoDaPartida.aberto) anexada.dispensarInjecao()
             anexada.app.apply {
-                migracaoManager = mockk(relaxed = true)
+                conclusaoDaRestauracao = conclusao
                 assinaturaSyncManager = mockk(relaxed = true)
                 assinaturaTestOverrideDataSource = mockk(relaxed = true)
                 chamadoSyncScheduler = mockk(relaxed = true)
@@ -102,6 +108,12 @@ class ReparoDasPeriodicasTest {
         fun avancar(ms: Long) {
             relogio.advanceTimeBy(ms)
             relogio.runCurrent()
+        }
+
+        /** Só vale se for no escopo da aplicação: é ele que sobrevive à tela. */
+        fun exigirConclusoes(quantas: Int) {
+            verify(exactly = quantas) { conclusao.iniciar(escopo) }
+            confirmVerified(conclusao)
         }
 
         fun exigirReparos(quantos: Int) = verify(exactly = quantos) { agendador.repararPeriodicas() }
@@ -149,6 +161,25 @@ class ReparoDasPeriodicasTest {
         processo.avancar(UM_DIA)
         coVerify(exactly = 1) { processo.agendador.agendar(dadosPreservados = true) }
         processo.exigirReparos(0)
+    }
+
+    /** C-122: sem esta chamada a restauração aplicada nunca termina nem avisa, e as migrações de dados não rodam. */
+    @Test
+    fun `a partida com o portao aberto inicia a conclusao da restauracao uma vez, mesmo sem tela`() {
+        val processo = Processo()
+        processo.exigirConclusoes(1)
+        abrir<Tela>()
+        processo.avancar(UM_DIA)
+        processo.exigirConclusoes(1)
+    }
+
+    /** C-122: a restauração que estava parada terminou nesta partida, mesmo sem ninguém abrir o app. */
+    @Test
+    fun `a partida com o portao aberto cancela o aviso de restauracao parada`() {
+        val gerenciador = context.getSystemService(NotificationManager::class.java)
+        gerenciador.notify(NotificacaoDeParada.ID, Notification())
+        Processo()
+        assertThat(shadowOf(gerenciador).allNotifications).isEmpty()
     }
 
     @Test
@@ -246,6 +277,7 @@ class ReparoDasPeriodicasTest {
         abrir<Tela>()
         processo.avancar(UM_DIA)
         confirmVerified(processo.agendador)
+        processo.exigirConclusoes(0)
         verify { workManager wasNot Called }
     }
 

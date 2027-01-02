@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.widget
 import android.content.Context
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
@@ -14,10 +15,11 @@ import java.util.concurrent.TimeUnit
 object WidgetUpdateScheduler {
     private const val MINUTE_WORK_NAME = "WidgetUpdateWorker.minute"
 
-    fun scheduleNow(context: Context) {
+    /** Devolve o pedido, para quem precisa saber se ele foi gravado. */
+    fun scheduleNow(context: Context): Operation {
         val request = OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build()
 
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        return WorkManager.getInstance(context).enqueueUniqueWork(
             WidgetUpdateWorker.WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request

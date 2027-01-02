@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
@@ -40,15 +41,27 @@ class ChamadoSyncScheduler @Inject constructor(
 
     /** Dispara um ciclo de sync imediato (upload + download). */
     fun agendarSyncImediato() {
-        if (!chamadoSyncRepository.habilitado) return
+        enfileirarImediato(ExistingWorkPolicy.KEEP)
+    }
+
+    /**
+     * Troca o envio imediato que já está na fila, que pode ter perdido o trabalho no agendador do sistema (P18, C-122). Só
+     * para a partida que encontrou uma restauração: no uso normal, o `REPLACE` cortaria um envio em andamento.
+     *
+     * @return o pedido, ou nulo se o sync está desabilitado e nada foi trocado
+     */
+    fun trocarSyncImediato(): Operation? = enfileirarImediato(ExistingWorkPolicy.REPLACE)
+
+    private fun enfileirarImediato(politica: ExistingWorkPolicy): Operation? {
+        if (!chamadoSyncRepository.habilitado) return null
 
         val request = OneTimeWorkRequestBuilder<ChamadoSyncWorker>()
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
 
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(ChamadoSyncWorker.WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        return WorkManager.getInstance(context)
+            .enqueueUniqueWork(ChamadoSyncWorker.WORK_NAME, politica, request)
     }
 
     /**

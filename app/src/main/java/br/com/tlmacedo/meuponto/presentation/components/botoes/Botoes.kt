@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
@@ -22,8 +26,11 @@ private val ALTURA_MINIMA = 48.dp
 
 /** Conteúdo comum: ícone opcional de 18dp antes do texto. */
 @Composable
-private fun RowScope.ConteudoDoBotao(texto: String, icone: ImageVector?) {
-    if (icone != null) {
+private fun RowScope.ConteudoDoBotao(texto: String, icone: ImageVector?, ocupado: Boolean = false) {
+    if (ocupado) {
+        CircularProgressIndicator(color = LocalContentColor.current, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+    } else if (icone != null) {
         Icon(imageVector = icone, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
     }
@@ -33,6 +40,8 @@ private fun RowScope.ConteudoDoBotao(texto: String, icone: ImageVector?) {
 /**
  * Botão principal (padrão de botões do app): cheio, `primary`/`onPrimary`. É o ÚNICO verde da tela (regra do acento
  * único): uma ação em destaque por tela. Usa a forma padrão do tema.
+ *
+ * @param ocupado a ação já começou (C-122, P35): não aceita toque, e um indicador ocupa o lugar do ícone
  */
 @Composable
 fun BotaoPrincipal(
@@ -41,16 +50,20 @@ fun BotaoPrincipal(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icone: ImageVector? = null,
+    ocupado: Boolean = false,
 ) {
     Button(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && !ocupado,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
+            // Ocupado não é indisponível: mantém a própria cor, esmaecida.
+            disabledContainerColor = if (ocupado) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            disabledContentColor = if (ocupado) MaterialTheme.colorScheme.onPrimary else Color.Unspecified,
         ),
-        modifier = modifier.defaultMinSize(minHeight = ALTURA_MINIMA),
-    ) { ConteudoDoBotao(texto, icone) }
+        modifier = (if (ocupado) modifier.alpha(0.45f) else modifier).defaultMinSize(minHeight = ALTURA_MINIMA),
+    ) { ConteudoDoBotao(texto, icone, ocupado) }
 }
 
 /**
