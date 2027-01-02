@@ -163,20 +163,7 @@ internal fun HomeDialogs(
         )
     }
 
-    uiState.exclusaoModal?.let { modal ->
-        ExclusaoModal(
-            ponto = modal.ponto, tipoDescricao = stringResource(modal.tipoPonto.rotuloRes()), isDeleting = modal.isDeleting,
-            onConfirmar = {
-                onAction(
-                    HomeAction.ConfirmarExclusaoModal(
-                        modal.ponto.id,
-                        "Removido pelo usuário"
-                    )
-                )
-            },
-            onDismiss = { onAction(HomeAction.FecharExclusaoModal) }
-        )
-    }
+    uiState.exclusaoModal?.let { modal -> HomeDialogoExclusao(modal, onAction) }
 
     uiState.localizacaoModal?.let { modal ->
         LocalizacaoModal(
@@ -272,4 +259,21 @@ internal fun HomeDialogs(
     if (uiState.mostrarDialogNovoAjusteSaldo) {
         NovoAjusteSaldoDialog(uiState = uiState, onAction = onAction)
     }
+}
+
+/**
+ * Janela de exclusão de ponto da Home. Fica separada de [HomeDialogs] para o teste de composição conferir o que ela
+ * envia sem montar os outros diálogos.
+ */
+@Composable
+internal fun HomeDialogoExclusao(
+    modal: ExclusaoModalState,
+    onAction: (HomeAction) -> Unit
+) {
+    ExclusaoModal(
+        ponto = modal.ponto, tipoDescricao = stringResource(modal.tipoPonto.rotuloRes()), isDeleting = modal.isDeleting,
+        // C-138: repassar o motivo digitado, nunca um texto fixo: é ele que a auditoria guarda.
+        onConfirmar = { motivo -> onAction(HomeAction.ConfirmarExclusaoModal(modal.ponto.id, motivo)) },
+        onDismiss = { onAction(HomeAction.FecharExclusaoModal) }
+    )
 }
