@@ -32,6 +32,8 @@ if not re.fullmatch(r"emulator-\d+", SERIAL):
     sys.exit("Só emulador.")
 PASTA = AQUI / "coleta" / f"p18r-{ETAPA}-{SERIAL}-{datetime.now():%Y-%m-%d-%H%M%S}"
 
+APKS = AQUI / "app/build/p18r"
+
 
 def adb(*args: str, binario: bool = False, limite_s: int = 120):
     r = subprocess.run([ADB, "-s", SERIAL, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limite_s)
@@ -57,13 +59,19 @@ def anotar(**campos) -> dict:
 
 def medir_desvio() -> float:
     """Relógio do aparelho menos o do computador, pela tentativa de ida e volta mais curta."""
-    melhor = None
-    for _ in range(4):
+    melhor, boas = None, 0
+    for _ in range(12):
         antes = time.time()
-        s = float(casca("echo $EPOCHREALTIME").strip())
+        texto = casca("echo $EPOCHREALTIME").strip()
         depois = time.time()
+        if not re.fullmatch(r"\d+\.\d+", texto):  # o adb às vezes devolve vazio: uma leitura perdida não derruba a etapa
+            continue
+        s = float(texto)
         if melhor is None or depois - antes < melhor[0]:
             melhor = (depois - antes, s - (antes + depois) / 2)
+        boas += 1
+        if boas == 4:
+            break
     return round(melhor[1], 3)
 
 
@@ -80,7 +88,9 @@ def dormir_ate(hora_ms: float) -> None:
 
 
 def regra(papel: str, recuo_s: int) -> str:
-    origens = {"nova": {"partida": "KEEP", "tela": "UPDATE"}, "antiga": {"partida": "UPDATE"}, "so_keep": {"partida": "KEEP"}, "controle": {}}
+    origens = {"nova": {"partida": "KEEP", "tela": "UPDATE"}, "antiga": {"partida": "UPDATE"}, "so_keep": {"partida": "KEEP"}, "controle": {},
+               # Medição curta (p18_curta.py): a regra da revisão 11 e, como controle dela, a da revisão 10.
+               "curta": {"partida": "KEEP", "tela": "UPDATE", "espera_ms": 10_000, "uma_vez": True}, "sem_espera": {"partida": "KEEP", "tela": "UPDATE"}}
     return json.dumps({"papel": papel, "recuo_s": recuo_s, **origens[papel]})
 
 
@@ -90,7 +100,7 @@ class Copia:
 
     def instalar(self) -> None:
         casca(f"pm uninstall {self.pkg}")
-        saida = adb("install", str(AQUI / "app/build/p18r" / f"{self.nome}.apk"))
+        saida = adb("install", str(APKS / f"{self.nome}.apk"))
         if "Success" not in saida:
             raise RuntimeError(f"não instalou {self.pkg}: {saida}")
 
@@ -223,11 +233,12 @@ def paradas_forcadas() -> int:
 
 # ---- Preparo: tarefa em espera depois de "retry" ----
 
-def em_espera(copias: list, recuo_s: int, passo_s: float = 2.0) -> dict:
-    """Dados zerados, primeiro agendamento só com KEEP, a primeira execução responde retry. Fim: processo morto e tarefa em espera."""
+def em_espera(copias: list, recuo_s, passo_s: float = 2.0) -> dict:
+    """Dados zerados, primeiro agendamento só com KEEP, a primeira execução responde retry. Fim: processo morto e tarefa em espera.
+    `recuo_s` é um número para todas ou um por cópia."""
     for c in copias:
         casca(f"pm clear {c.pkg}")
-        c.papel_de("so_keep", recuo_s)
+        c.papel_de("so_keep", recuo_s[c.nome] if isinstance(recuo_s, dict) else recuo_s)
         c.gravar("repete_na_primeira", "sim")
     desde = agora()
     for c in copias:
@@ -719,24 +730,31 @@ def etapa_f() -> None:
         diga(f"SOMA f: {boas} boas na primeira execução de {n}")
 
 
-PASTA.mkdir(parents=True)
-if casca("getprop ro.kernel.qemu").strip() != "1":
-    sys.exit("Só emulador.")
-API, DESVIO, FOTOS = int(casca("getprop ro.build.version.sdk")), medir_desvio(), 0
-MEDIDO = time.time()
-if ETAPA == "restos":
-    for x in re.findall(rf"package:({re.escape(BASE)}\S*)", casca("pm list packages")):
-        diga(f"{x}: {casca(f'pm uninstall {x}').strip()}")
-    sys.exit()
-casca("logcat -G 16M; logcat -c")
-SAIDA = open(PASTA / "logcat.txt", "wb")
-REGISTRO = subprocess.Popen([ADB, "-s", SERIAL, "logcat", "-v", "epoch", "MEDICAO:I", "ActivityManager:I", "WM-ForceStopRunnable:V", "WM-Processor:V",
-                             "WM-SystemJobScheduler:V", "WM-SystemJobService:V", "WM-WorkerWrapper:V", "WM-Schedulers:V", "WM-GreedyScheduler:V",
-                             "WM-DelayedWorkTracker:V", "AndroidRuntime:E", "*:S"], stdout=SAIDA, stderr=subprocess.DEVNULL)
-try:
-    diga(f"{ETAPA} em {SERIAL}, API {API}, alvo {ALVO}, desvio do relógio {DESVIO} s, coleta em {PASTA.name}")
-    {"a": etapa_a, "b1": lambda: etapa_b("b1"), "b2": lambda: etapa_b("b2"), "c": etapa_c, "d": etapa_d, "e": etapa_e, "f": etapa_f}[ETAPA]()
-    diga("FIM DA ETAPA")
-finally:
-    time.sleep(1)
-    REGISTRO.terminate()
+def rodar(etapas: dict) -> None:
+    """Confere que é emulador, liga o logcat contínuo e roda a etapa pedida."""
+    global API, DESVIO, FOTOS, MEDIDO
+    PASTA.mkdir(parents=True)
+    if casca("getprop ro.kernel.qemu").strip() != "1":
+        sys.exit("Só emulador.")
+    API, DESVIO, FOTOS = int(casca("getprop ro.build.version.sdk")), medir_desvio(), 0
+    MEDIDO = time.time()
+    if ETAPA == "restos":
+        for x in re.findall(rf"package:({re.escape(BASE)}\S*)", casca("pm list packages")):
+            diga(f"{x}: {casca(f'pm uninstall {x}').strip()}")
+        sys.exit()
+    casca("logcat -G 16M; logcat -c")
+    SAIDA = open(PASTA / "logcat.txt", "wb")
+    REGISTRO = subprocess.Popen([ADB, "-s", SERIAL, "logcat", "-v", "epoch", "MEDICAO:I", "ActivityManager:I", "WM-ForceStopRunnable:V", "WM-Processor:V",
+                                 "WM-SystemJobScheduler:V", "WM-SystemJobService:V", "WM-WorkerWrapper:V", "WM-Schedulers:V", "WM-GreedyScheduler:V",
+                                 "WM-DelayedWorkTracker:V", "AndroidRuntime:E", "*:S"], stdout=SAIDA, stderr=subprocess.DEVNULL)
+    try:
+        diga(f"{ETAPA} em {SERIAL}, API {API}, alvo {ALVO}, desvio do relógio {DESVIO} s, coleta em {PASTA.name}")
+        etapas[ETAPA]()
+        diga("FIM DA ETAPA")
+    finally:
+        time.sleep(1)
+        REGISTRO.terminate()
+
+
+if __name__ == "__main__":
+    rodar({"a": etapa_a, "b1": lambda: etapa_b("b1"), "b2": lambda: etapa_b("b2"), "c": etapa_c, "d": etapa_d, "e": etapa_e, "f": etapa_f})
