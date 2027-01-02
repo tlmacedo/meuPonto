@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -132,6 +134,26 @@ class ExcluirPontoDialogTest {
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithText("Cancelar").assertIsDisplayed()
         compose.onNodeWithText("Mover").assertIsDisplayed()
+    }
+
+    @Suppress("DEPRECATION") // ADJUST_RESIZE: ver JanelaEncolheComTeclado
+    @Test
+    fun `a janela encolhe com o teclado, mesmo depois de digitar`() {
+        // O Robolectric não tem teclado: aqui se prova o pedido ao Android (encolher, não deslocar). O efeito na tela
+        // (título e botões acima do teclado a 360dp e fonte 2,0×) se confere no aparelho.
+        abrir()
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, ajusteDoTeclado())
+
+        // Cada letra recompõe a janela, e o Compose reaplica os parâmetros dele; o pedido tem de continuar valendo.
+        compose.onNode(hasSetTextAction()).performTextInput("Registro em duplicidade")
+        compose.waitForIdle()
+
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, ajusteDoTeclado())
+    }
+
+    private fun ajusteDoTeclado(): Int = compose.runOnIdle {
+        val janela = checkNotNull(ShadowDialog.getLatestDialog().window)
+        janela.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
     }
 
     @Test

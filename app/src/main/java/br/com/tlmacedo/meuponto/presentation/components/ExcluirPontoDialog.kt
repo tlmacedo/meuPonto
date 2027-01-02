@@ -2,6 +2,7 @@
 
 package br.com.tlmacedo.meuponto.presentation.components
 
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -20,11 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
@@ -85,6 +89,7 @@ fun ExclusaoModal(
             )
         },
         text = {
+            JanelaEncolheComTeclado()
             ExclusaoConteudo(
                 ponto = ponto,
                 tipoDescricao = tipoDescricao,
@@ -104,6 +109,29 @@ fun ExclusaoModal(
             BotaoTexto(texto = stringResource(R.string.comp_cancelar), onClick = onDismiss, enabled = !isDeleting)
         }
     )
+}
+
+/**
+ * O teclado não pode cobrir Cancelar e Mover: com ele aberto, a janela encolhe e só o meio rola.
+ *
+ * Sem este pedido o Compose deixa o ajuste indefinido e o Android escolhe deslocar a janela (`ADJUST_PAN`) sem
+ * diminuí-la. A 360dp com fonte 2,0× ela ocupa a tela toda: o título saía pelo topo e os botões ficavam atrás do
+ * teclado. Chame de dentro da janela, porque fora dela a `View` é a da tela. `ADJUST_RESIZE` está obsoleto só para
+ * janelas de ponta a ponta; esta respeita as barras do sistema (`decorFitsSystemWindows`), e nela ainda vale.
+ *
+ * Prevenção de regressão: não troque por `imePadding` no conteúdo. Aqui dentro ele mede só o pedaço da janela que o
+ * teclado cobre, e esse pedaço muda quando a janela muda de tamanho.
+ */
+@Composable
+private fun JanelaEncolheComTeclado() {
+    val janela = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    SideEffect {
+        val atual = janela.attributes.softInputMode
+        @Suppress("DEPRECATION")
+        val desejado = (atual and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST.inv()) or
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        if (atual != desejado) janela.setSoftInputMode(desejado)
+    }
 }
 
 /**
