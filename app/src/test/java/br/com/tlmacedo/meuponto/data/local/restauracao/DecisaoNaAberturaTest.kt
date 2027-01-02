@@ -340,14 +340,19 @@ class DecisaoNaAberturaTest {
     fun `erro inesperado e parada quando a consulta da pasta ou a montagem do caminho falha`() {
         val ausente = cenario().pastas.trabalho
         for (falha in inesperados) {
-            exigirParada(decidirErroInesperado(Error("x")) { falhando(ausente, falha) }, MotivoParada.ERRO_INESPERADO, "consulta: $falha")
-            val resultado = decidirErroInesperado(Error("x")) { throw falha }
-            exigirParada(resultado, MotivoParada.ERRO_INESPERADO, "caminho: $falha")
-            // As duas causas, só pelo tipo: a mensagem pode trazer caminho de arquivo.
-            val detalhe = (resultado as ResultadoDaPartida.Parada).detalhe
-            assertThat(detalhe).startsWith("Error; ")
-            assertThat(detalhe).endsWith(falha.javaClass.simpleName)
-            assertThat(detalhe).doesNotContain("de teste")
+            val casos = mapOf<String, () -> File>(
+                "consulta" to { falhando(ausente, falha) },
+                "caminho" to { throw falha }
+            )
+            for ((caso, trabalho) in casos) {
+                val resultado = decidirErroInesperado(Error("x"), trabalho)
+                exigirParada(resultado, MotivoParada.ERRO_INESPERADO, "$caso: $falha")
+                // As duas causas, só pelo tipo: a mensagem pode trazer caminho de arquivo.
+                val detalhe = (resultado as ResultadoDaPartida.Parada).detalhe
+                assertWithMessage("$caso: $falha").that(detalhe).startsWith("Error; ")
+                assertWithMessage("$caso: $falha").that(detalhe).endsWith(falha.javaClass.simpleName)
+                assertWithMessage("$caso: $falha").that(detalhe).doesNotContain("de teste")
+            }
         }
     }
 
