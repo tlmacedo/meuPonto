@@ -98,7 +98,7 @@ class ConclusaoDaRestauracao internal constructor(
         val passos = passos ?: return
         if (atual.concluindo || !_aviso.compareAndSet(atual, atual.copy(concluindo = true))) return
         passos.escopo.launch {
-            tentar("limpeza") {
+            tentar(textoTecnico("limpeza")) {
                 // Só a pasta do estado encontrado.
                 if (passos.podeLimpar.await() && disco.apagarTudo(pastas.de(passos.estado))) removerSeVazia(pastas.trabalho)
             }
@@ -108,8 +108,8 @@ class ConclusaoDaRestauracao internal constructor(
 
     /** Passos 1 a 4, nesta ordem e numa corrotina só. Um que falha não impede os seguintes, só a limpeza. */
     private suspend fun concluirAplicada(): Boolean {
-        val semAntigo = tentar("apagar o estado anterior") { apagarAntigo() }
-        val acoesFeitas = tentar("ações da restauração") { executarAcoes() }
+        val semAntigo = tentar(textoTecnico("apagar o estado anterior")) { apagarAntigo() }
+        val acoesFeitas = tentar(textoTecnico("ações da restauração")) { executarAcoes() }
         migrar()
         val enfileirado = enfileirar()
         return semAntigo && acoesFeitas && enfileirado
@@ -147,7 +147,7 @@ class ConclusaoDaRestauracao internal constructor(
     }
 
     private suspend fun migrar() {
-        tentar("migrações pendentes") { migracaoManager.executarMigracoesPendentes() }
+        tentar(textoTecnico("migrações pendentes")) { migracaoManager.executarMigracoesPendentes() }
     }
 
     /**
@@ -155,11 +155,11 @@ class ConclusaoDaRestauracao internal constructor(
      * no sistema (P18). Cada pedido é isolado, e só conta o que o WorkManager confirmou ter gravado.
      */
     private suspend fun enfileirar(): Boolean {
-        val widgets = tentar("widgets") { WidgetUpdateScheduler.scheduleNow(context).await() }
+        val widgets = tentar(textoTecnico("widgets")) { WidgetUpdateScheduler.scheduleNow(context).await() }
         // A exclusão de conta pendente cancela as filas: trocá-las as traria de volta.
         if (marcadorExclusao.existe()) return widgets
-        val envioDeChamados = tentar("fila de chamados") { chamados.trocarSyncImediato()?.await() }
-        val envioDeFotos = tentar("fila de fotos") { fotos.trocarFilaSeHaBackup()?.await() }
+        val envioDeChamados = tentar(textoTecnico("fila de chamados")) { chamados.trocarSyncImediato()?.await() }
+        val envioDeFotos = tentar(textoTecnico("fila de fotos")) { fotos.trocarFilaSeHaBackup()?.await() }
         return widgets && envioDeChamados && envioDeFotos
     }
 
@@ -170,7 +170,7 @@ class ConclusaoDaRestauracao internal constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Timber.e(e, "Restauração local, depois de aplicar: %s não concluído", passo)
+        Timber.e(e, textoTecnico("Restauração local, depois de aplicar: %s não concluído"), passo)
         false
     }
 }

@@ -16,16 +16,16 @@ internal fun diagnosticoDaRestauracao(context: Context): String {
     val motivo = (PortaoDaPartida.estado as? EstadoDoPortao.Fechado)?.motivo
     val parada = (motivo as? MotivoDoPortao.RestauracaoParada)?.parada
     return buildList {
-        add("Meu Ponto: diagnóstico da restauração")
-        add("motivo: ${parada?.motivo ?: motivo?.javaClass?.simpleName ?: SEM_DADO}")
-        add("estado: ${parada?.estado?.pasta ?: SEM_DADO}")
-        add("item: ${parada?.item?.pasta ?: SEM_DADO}")
-        add("etapa: ${parada?.detalhe ?: SEM_DADO}")
+        add(textoTecnico("Meu Ponto: diagnóstico da restauração"))
+        add(textoTecnico("motivo: ${parada?.motivo ?: motivo?.javaClass?.simpleName ?: SEM_DADO}"))
+        add(textoTecnico("estado: ${parada?.estado?.pasta ?: SEM_DADO}"))
+        add(textoTecnico("item: ${parada?.item?.pasta ?: SEM_DADO}"))
+        add(textoTecnico("etapa: ${parada?.detalhe ?: SEM_DADO}"))
         parada?.estado?.let { addAll(ouNada(emptyList()) { conteudo(PastasRestauracao.de(context), it) }) }
-        add("espaço livre: ${ouNada("?") { tamanho(context.filesDir.usableSpace) }}")
-        add("app: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) | dados: $VERSAO_DO_BANCO")
-        add("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-    }.joinToString("\n") { textoTecnico(it) }
+        add(textoTecnico("espaço livre: ${ouNada("?") { tamanho(context.filesDir.usableSpace) }}"))
+        add(textoTecnico("app: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) | dados: $VERSAO_DO_BANCO"))
+        add(textoTecnico("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"))
+    }.joinToString("\n")
 }
 
 private fun conteudo(pastas: PastasRestauracao, estado: EstadoRestauracao): List<String> =

@@ -97,12 +97,7 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val resolvido = resolverWidget(appWidgetId)
-        if (resolvido == null) {
-            finish()
-            return
-        }
-        val (widget, titulo) = resolvido
+        val (widget, titulo) = resolverWidget(appWidgetId) ?: return finish()
         val tipo = widget::class.simpleName ?: titulo
 
         setContent {
