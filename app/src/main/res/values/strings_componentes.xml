@@ -124,9 +124,10 @@
     <string name="comp_salvar">Salvar</string>
 
     <!-- ExcluirPontoDialog.kt -->
-    <string name="comp_mover_para_a_lixeira">Mover para a Lixeira</string>
+    <string name="comp_mover_para_a_lixeira_pergunta">Mover para a Lixeira?</string>
     <string name="comp_voce_pode_restaurar_este_registro_pela">Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.</string>
     <string name="comp_motivo_da_exclusao">Motivo da exclusão</string>
+    <string name="comp_motivo_exclusao_ajuda">Obrigatório, mínimo de 5 caracteres</string>
     <string name="comp_mover">Mover</string>
 
     <!-- FeriadoBanner.kt -->
