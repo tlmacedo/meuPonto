@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,8 +19,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.height
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +96,15 @@ class ExcluirPontoDialogTest {
 
         compose.onNodeWithText("Registro em duplicidade").assertDoesNotExist()
         compose.onNodeWithText("Mover").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `campo do motivo vazio tem a altura do mockup`() {
+        abrir()
+
+        // Texto do campo mais os 16dp de margem da caixa; o mockup aprovado pede cerca de 84dp.
+        val texto = compose.onNode(hasSetTextAction(), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(84f, texto.height.value + 16f, 5f)
     }
 
     @Test

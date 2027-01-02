@@ -36,6 +36,9 @@ import java.time.format.DateTimeFormatter
 /** Mínimo de letras do motivo, contadas sem os espaços das pontas (mesma conta na validação e no contador). */
 private const val MINIMO_MOTIVO = 5
 
+/** Linhas que o campo do motivo mostra vazio: a altura do mockup aprovado (84dp) em linhas do app. */
+private const val LINHAS_MOTIVO = 3
+
 /** Acima desta escala de fonte, a hora desce para baixo da data em vez de disputar a linha. */
 private const val FONTE_PARA_EMPILHAR = 1.3f
 
@@ -133,6 +136,7 @@ internal fun ExclusaoConteudo(
             },
             habilitado = habilitado,
             maxLinhas = 4,
+            linhasMinimas = LINHAS_MOTIVO,
             // Campo de várias linhas: o Enter quebra a linha, como na observação do registro.
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
