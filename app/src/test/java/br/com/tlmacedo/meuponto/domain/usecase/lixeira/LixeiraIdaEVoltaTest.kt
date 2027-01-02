@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
+import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia
@@ -47,6 +48,7 @@ class LixeiraIdaEVoltaTest {
     private lateinit var restaurar: RestaurarPontoUseCase
     private lateinit var apagarDeVez: ExcluirPontoPermanenteUseCase
     private lateinit var limpar: LimparPontosExpiradosDaLixeiraUseCase
+    private val auditoria = mockk<br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository>(relaxed = true)
     private val recalcular = mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularPontosDiaUseCase>(relaxed = true)
 
     private val oito = LocalDateTime.of(2026, 12, 10, 8, 0)
@@ -62,7 +64,7 @@ class LixeiraIdaEVoltaTest {
             .allowMainThreadQueries().build()
         repositorio = PontoRepositoryImpl(db.pontoDao(), mockk(relaxed = true))
         val fotos = ImageTrashManager(contexto)
-        excluir = ExcluirPontoUseCase(repositorio, mockk(relaxed = true), fotos, Gson(), recalcular)
+        excluir = ExcluirPontoUseCase(repositorio, auditoria, fotos, Gson(), recalcular)
         restaurar = RestaurarPontoUseCase(repositorio, mockk(relaxed = true), fotos, Gson(), recalcular)
         apagarDeVez = ExcluirPontoPermanenteUseCase(repositorio, mockk(relaxed = true), fotos, Gson())
         limpar = LimparPontosExpiradosDaLixeiraUseCase(repositorio, apagarDeVez)
@@ -108,6 +110,18 @@ class LixeiraIdaEVoltaTest {
         assertEquals(listOf(alvo), repositorio.listarDeletados().map { it.id })
         assertFalse(arquivo.exists())
         coVerify { recalcular(empregoId = emprego, data = oito.toLocalDate()) }
+    }
+
+    /** C-151: o motivo informado é o que fica no registro de auditoria da exclusão. */
+    @Test
+    fun `excluir grava o motivo na auditoria`() = runTest {
+        mandarParaLixeira()
+
+        coVerify(exactly = 1) {
+            auditoria.inserir(match {
+                it.entidade == "pontos" && it.entidadeId == alvo && it.acao == AcaoAuditoria.DELETE && it.motivo == "engano"
+            })
+        }
     }
 
     @Test
