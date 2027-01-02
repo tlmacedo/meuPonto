@@ -8,14 +8,30 @@ import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ChamadoSyncOutboxDao
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
-import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
+
+/**
+ * O grafo do Hilt só pode ser montado depois de conferir o portão, e `@AndroidEntryPoint` o montaria antes de qualquer
+ * código nosso (C-122, spec §8.3).
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ChamadoSyncResetEntryPoint {
+    fun chamadoDao(): ChamadoDao
+    fun outboxDao(): ChamadoSyncOutboxDao
+    fun syncPreferences(): ChamadoSyncPreferences
+    fun syncScheduler(): ChamadoSyncScheduler
+}
 
 /**
  * Ferramenta de teste (somente builds debug, registrado no AndroidManifest de
@@ -31,22 +47,10 @@ import javax.inject.Inject
  *   adb shell am broadcast -a br.com.tlmacedo.meuponto.DEBUG_RESET_SYNC_CHAMADOS \
  *     -p br.com.tlmacedo.meuponto.debug
  */
-@AndroidEntryPoint
 class ChamadoSyncResetReceiver : BroadcastReceiver() {
 
-    @Inject
-    lateinit var chamadoDao: ChamadoDao
-
-    @Inject
-    lateinit var outboxDao: ChamadoSyncOutboxDao
-
-    @Inject
-    lateinit var syncPreferences: ChamadoSyncPreferences
-
-    @Inject
-    lateinit var syncScheduler: ChamadoSyncScheduler
-
     override fun onReceive(context: Context, intent: Intent) {
+        if (!PortaoDaPartida.aberto) return
         if (!BuildConfig.DEBUG) {
             Timber.w("Reset de sync de chamados ignorado: build não é debug.")
             return
@@ -54,14 +58,16 @@ class ChamadoSyncResetReceiver : BroadcastReceiver() {
 
         if (intent.action != ACTION_DEBUG_RESET_SYNC) return
 
+        val dependencias = EntryPointAccessors
+            .fromApplication(context.applicationContext, ChamadoSyncResetEntryPoint::class.java)
         val pendingResult = goAsync()
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
-                chamadoDao.resetarVinculosRemotos()
-                outboxDao.limparTodos()
-                syncPreferences.resetarEstadoSync()
-                syncScheduler.agendarSyncImediato()
+                dependencias.chamadoDao().resetarVinculosRemotos()
+                dependencias.outboxDao().limparTodos()
+                dependencias.syncPreferences().resetarEstadoSync()
+                dependencias.syncScheduler().agendarSyncImediato()
                 Timber.i("ChamadoSyncResetReceiver: estado de sync zerado; novo bootstrap agendado.")
             }.onFailure { erro ->
                 Timber.e(erro, "Falha ao resetar estado de sync de chamados.")

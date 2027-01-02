@@ -1,28 +1,40 @@
 package br.com.tlmacedo.meuponto.data.service.wear
 
+import android.util.Log
 import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
-import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import timber.log.Timber
-import javax.inject.Inject
 
-@AndroidEntryPoint
+/**
+ * O grafo do Hilt só pode ser montado depois de conferir o portão, e `@AndroidEntryPoint` o montaria antes de qualquer
+ * código nosso (C-122, spec §8.3).
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WearSyncListenerEntryPoint {
+    fun registrarPontoSemUiUseCase(): RegistrarPontoSemUiUseCase
+    fun syncPontoStatusWithWearUseCase(): SyncPontoStatusWithWearUseCase
+}
+
 class WearSyncListenerService : WearableListenerService() {
-
-    @Inject
-    lateinit var registrarPontoSemUiUseCase: RegistrarPontoSemUiUseCase
-
-    @Inject
-    lateinit var syncPontoStatusWithWearUseCase: SyncPontoStatusWithWearUseCase
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -32,7 +44,14 @@ class WearSyncListenerService : WearableListenerService() {
         if (messageEvent.path == WearSyncConstants.PATH_PONTO_COMMAND) {
             val command = String(messageEvent.data)
             if (command == WearSyncConstants.KEY_COMMAND_REGISTER) {
+                if (!PortaoDaPartida.aberto) {
+                    scope.launch { pedirParaAbrirOApp() }
+                    return
+                }
                 Timber.d("Comando de registro de ponto recebido do Wear OS")
+                val grafo = EntryPointAccessors.fromApplication(applicationContext, WearSyncListenerEntryPoint::class.java)
+                val registrarPontoSemUiUseCase = grafo.registrarPontoSemUiUseCase()
+                val syncPontoStatusWithWearUseCase = grafo.syncPontoStatusWithWearUseCase()
                 scope.launch {
                     /*
                      * CHM-20260822-D8EEE0D0: o relógio não tem como digitar
@@ -82,6 +101,31 @@ class WearSyncListenerService : WearableListenerService() {
                 }
             }
         }
+    }
+
+    /**
+     * Resposta com a restauração parada. Vai direto pelo cliente do relógio, porque o caso de uso lê o banco. Sem os campos
+     * do dia, o relógio mostra os valores vazios dele até a próxima sincronização.
+     */
+    private suspend fun pedirParaAbrirOApp() {
+        try {
+            val pedido = PutDataMapRequest.create(WearSyncConstants.PATH_PONTO_STATUS).apply {
+                dataMap.putBoolean(WearSyncConstants.KEY_PRECISA_ABRIR_APP, true)
+                dataMap.putString(
+                    WearSyncConstants.KEY_MOTIVO_BLOQUEIO, getString(R.string.wear_bloqueio_restauracao_parada)
+                )
+                // O relógio só é avisado se o conteúdo mudar.
+                dataMap.putLong("timestamp", System.currentTimeMillis())
+            }
+            Wearable.getDataClient(this).putDataItem(pedido.asPutDataRequest()).await()
+        } catch (e: Exception) {
+            // O Timber não foi iniciado nesta partida.
+            Log.w(TAG, textoTecnico("relógio não avisado da restauração parada"), e)
+        }
+    }
+
+    private companion object {
+        const val TAG = "WearSyncListener"
     }
 }
 
