@@ -114,8 +114,8 @@ fun ExclusaoModal(
 /**
  * O teclado não pode cobrir Cancelar e Mover: com ele aberto, a janela encolhe e só o meio rola.
  *
- * Sem este pedido o Compose deixa o ajuste indefinido e o Android escolhe deslocar a janela (`ADJUST_PAN`) sem
- * diminuí-la. A 360dp com fonte 2,0× ela ocupa a tela toda: o título saía pelo topo e os botões ficavam atrás do
+ * Sem este pedido vale o do tema de janelas do Android, `ADJUST_PAN`, que desloca a janela sem diminuí-la (o Compose
+ * não define outro). A 360dp com fonte 2,0× ela ocupa a tela toda: o título saía pelo topo e os botões ficavam atrás do
  * teclado. Chame de dentro da janela, porque fora dela a `View` é a da tela. `ADJUST_RESIZE` está obsoleto só para
  * janelas de ponta a ponta; esta respeita as barras do sistema (`decorFitsSystemWindows`), e nela ainda vale.
  *

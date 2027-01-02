@@ -132,6 +132,7 @@ class ExcluirPontoDialogTest {
         val meio = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Entrada"))).fetchSemanticsNode()
         assertTrue("o meio deveria rolar", meio.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        compose.onNodeWithText("Mover para a Lixeira?").assertIsDisplayed()
         compose.onNodeWithText("Cancelar").assertIsDisplayed()
         compose.onNodeWithText("Mover").assertIsDisplayed()
     }
