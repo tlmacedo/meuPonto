@@ -35,6 +35,9 @@ import java.io.File
 class MigracaoDoPacoteTest {
 
     @get:Rule
+    val portao = PortaoAbertoRule()
+
+    @get:Rule
     val temporaria = TemporaryFolder()
 
     @get:Rule

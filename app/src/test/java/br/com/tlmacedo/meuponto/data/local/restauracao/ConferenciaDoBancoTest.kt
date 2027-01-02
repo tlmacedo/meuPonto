@@ -39,6 +39,9 @@ import java.io.File
 class ConferenciaDoBancoTest {
 
     @get:Rule
+    val portao = PortaoAbertoRule()
+
+    @get:Rule
     val temporaria = TemporaryFolder()
 
     @get:Rule

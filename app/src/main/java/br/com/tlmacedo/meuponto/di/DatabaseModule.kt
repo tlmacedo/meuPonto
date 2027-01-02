@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.di
 
 import android.content.Context
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSalarialDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
@@ -33,6 +34,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
+import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaComPortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.construtorDoBanco
 import dagger.Module
 import dagger.Provides
@@ -49,6 +51,8 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MeuPontoDatabase {
         return construtorDoBanco(context, MeuPontoDatabase.DATABASE_NAME)
+            // Com a restauração parada, nenhum uso do banco passa daqui (C-122). Por baixo está a fábrica que o Room já usa.
+            .openHelperFactory(FabricaComPortao(FrameworkSQLiteOpenHelperFactory()))
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }

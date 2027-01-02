@@ -10,6 +10,9 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 
+/** A versão do banco deste app, igual na lista do pacote, na conferência e na partida. */
+internal val VERSAO_DO_BANCO: Int = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
+
 /**
  * A montagem comum do banco do app: a mesma classe e as mesmas migrações em `DatabaseModule` e na restauração, para o
  * banco aprovado aqui ser aceito lá. [nome] pode ser um caminho absoluto.

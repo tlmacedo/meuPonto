@@ -11,6 +11,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
@@ -58,6 +59,11 @@ class WidgetRegistrarPontoActionCallback : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
+        // Restauração parada: não registra, e o app aberto é quem explica (C-122).
+        if (!PortaoDaPartida.aberto) {
+            abrirAppParaRegistro(context)
+            return
+        }
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
             RegistrarPontoWidgetEntryPoint::class.java

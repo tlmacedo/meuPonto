@@ -28,7 +28,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -2123,7 +2122,7 @@ private fun InfoColunaDetalhadaCompacta(
 // RECEIVERS
 // =============================================================================
 
-class MeuPontoWidgetReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidget()
 
     override fun onEnabled(context: Context) {
@@ -2141,7 +2140,7 @@ class MeuPontoWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetRegistroPontoReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetRegistroPontoReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetRegistroPonto()
 
     override fun onEnabled(context: Context) {
@@ -2159,7 +2158,7 @@ class MeuPontoWidgetRegistroPontoReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetSaldoTotalReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetSaldoTotalReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetSaldoTotal()
 
     override fun onEnabled(context: Context) {
@@ -2177,7 +2176,7 @@ class MeuPontoWidgetSaldoTotalReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetSaldoDiaReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetSaldoDiaReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetSaldoDia()
 
     override fun onEnabled(context: Context) {
@@ -2195,7 +2194,7 @@ class MeuPontoWidgetSaldoDiaReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetTrabDiaReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetTrabDiaReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetTrabDia()
 
     override fun onEnabled(context: Context) {
@@ -2213,7 +2212,7 @@ class MeuPontoWidgetTrabDiaReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetFeriasCountdownReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetFeriasCountdownReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetFeriasCountdown()
 
     override fun onEnabled(context: Context) {
@@ -2231,7 +2230,7 @@ class MeuPontoWidgetFeriasCountdownReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetRegistrosReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetRegistrosReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetRegistros()
 
     override fun onEnabled(context: Context) {
@@ -2249,7 +2248,7 @@ class MeuPontoWidgetRegistrosReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class MeuPontoWidgetDetalhadoReceiver : GlanceAppWidgetReceiver() {
+class MeuPontoWidgetDetalhadoReceiver : ReceptorDeWidget() {
     override val glanceAppWidget: GlanceAppWidget = MeuPontoWidgetDetalhado()
 
     override fun onEnabled(context: Context) {

@@ -38,9 +38,8 @@ class AgendadorTarefasApp @Inject constructor(
      */
     suspend fun agendar(dadosPreservados: Boolean = true) {
         // Primeiro os periódicos: não podem esperar as etapas suspensas abaixo.
-        agendarPeriodicos()
+        enfileirarPeriodicas(ExistingPeriodicWorkPolicy.KEEP)
 
-        passo("lixeira") { TrashCleanupWorker.schedule(context) }
         // Sem emprego, só cancela alarmes e registra "indisponível".
         passo("lembretes") { agendarLembretesUseCase() }
 
@@ -59,22 +58,35 @@ class AgendadorTarefasApp @Inject constructor(
         }
     }
 
-    private fun agendarPeriodicos() {
+    /**
+     * Refaz o agendamento das cinco periódicas permanentes (P18, C-122): uma tarefa pode perder o trabalho no agendador do
+     * sistema e seguir na lista do WorkManager, e o `KEEP` de [agendar] não a traz de volta. `UPDATE` traz, sem mudar o
+     * prazo.
+     *
+     * Nunca chamar em partida sem tela: o `UPDATE` cancela o trabalho que acabou de acordar o processo, e a tarefa se perde.
+     * Quem chama é a primeira tela de cada processo, depois de uma espera (`MeuPontoApplication`).
+     */
+    fun repararPeriodicas() = enfileirarPeriodicas(ExistingPeriodicWorkPolicy.UPDATE)
+
+    private fun enfileirarPeriodicas(politica: ExistingPeriodicWorkPolicy) {
         // Toleram o app sem dados.
         periodicoIsolado("widgets") {
             periodico(
+                politica,
                 "widget_update_periodic",
                 PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES)
             )
         }
         periodicoIsolado("alerta_jornada") {
             periodico(
+                politica,
                 AlertaJornadaESaldoWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<AlertaJornadaESaldoWorker>(15, TimeUnit.MINUTES)
             )
         }
         periodicoIsolado("atualizacao_app") {
             periodico(
+                politica,
                 CheckAppUpdateWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<CheckAppUpdateWorker>(12, TimeUnit.HOURS)
                     .setConstraints(comRede())
@@ -82,19 +94,24 @@ class AgendadorTarefasApp @Inject constructor(
         }
         periodicoIsolado("mensagens") {
             periodico(
+                politica,
                 SincronizarMensagensWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<SincronizarMensagensWorker>(24, TimeUnit.HOURS)
                     .setConstraints(comRede())
             )
         }
+        periodicoIsolado("lixeira") { TrashCleanupWorker.schedule(context, politica) }
     }
 
     private fun comRede() =
         Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    private fun periodico(nome: String, pedido: androidx.work.PeriodicWorkRequest.Builder) {
-        WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(nome, ExistingPeriodicWorkPolicy.KEEP, pedido.build())
+    private fun periodico(
+        politica: ExistingPeriodicWorkPolicy,
+        nome: String,
+        pedido: androidx.work.PeriodicWorkRequest.Builder
+    ) {
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(nome, politica, pedido.build())
     }
 
     private fun periodicoIsolado(nome: String, bloco: () -> Unit) {
