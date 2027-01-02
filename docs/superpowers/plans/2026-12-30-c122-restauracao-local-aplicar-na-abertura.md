@@ -7,8 +7,8 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 13), citada como
-"spec §n"; decisões como P1 a P35, medições como M1 a M12, suposições como S1 a S28 (S16
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 14), citada como
+"spec §n"; decisões como P1 a P36, medições como M1 a M12, suposições como S1 a S28 (S16
 retirada), resíduos como R1 a R13.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
@@ -18,7 +18,7 @@ continua valendo; os PRs 2 a 4 dele não serão feitos.
 com o tempo medido (P17). As outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P11 e P13 estão na Tarefa 1.3,
 P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
 Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o código da P15 e da P16 nasce no PR 5. Os mockups foram aprovados em 01/01/2027, à tarde, com 13 respostas:
-P23, P35 e a parte de T2 e T3 na Tarefa 4.1; P24 a P27 na 4.2; P28 e P29 na 4.3; P30 a P34 na 5.3. O ícone das notificações (P29) é a C-144, fora da C-122.
+P23, P35 e a parte de T2 e T3 na Tarefa 4.1; P24 a P27 na 4.2, com a P36 (fonte 2,0×, respondida à noite); P28 e P29 na 4.3; P30 a P34 na 5.3. O ícone das notificações (P29) é a C-144, fora da C-122.
 
 **Decisão de produto tomada, medição curta feita.** As duas primeiras medições da P18 atingiram o critério de parada, e em 01/01/2027 o dono trocou a regra duas vezes. Vale a última:
 **reparar uma vez por processo, na primeira abertura de tela, com um pequeno atraso** (spec §2 e §8.6). O reparo das cinco periódicas entra no PR 3 (Tarefa 3.3) e a troca das
@@ -590,8 +590,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [x] T1 a T6 desenhadas juntas e **aprovadas pelo dono em 01/01/2027**, com as respostas P23 a P35. Valem os textos finais da spec §14. Este PR traz
   T1 a T4; T5 e T6 são do PR 5.
-- [ ] **Antes do código da T1**, mostrar ao dono (mockup) a T1 com "Tentamos agora e ainda não deu certo.", em claro, escuro e fonte 2,0×: o desenho só existe no
-  Escuro 1, com fonte normal.
+- [x] **Antes do código da T1**, mostrar ao dono (mockup) a T1 com "Tentamos agora e ainda não deu certo.". **Cumprida em 01/01/2027, à noite:** ele viu o Claro com fonte
+  normal e 2,0×; o Escuro 1 já existia, com fonte normal. Resposta sobre a fonte 2,0×: **"Aceitar que role"** (P36, spec §14). O código da T1 não espera mais nada do dono.
 
 **Criar:** `data/local/restauracao/ConclusaoDaRestauracao.kt`, `DiagnosticoRestauracao.kt`, `NotificacaoDeParada.kt`;
 `presentation/restauracao/RestauracaoParadaActivity.kt`, `RestauracaoParadaConteudo.kt`, `AvisoRestauracao.kt`.
@@ -648,6 +648,9 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 - [ ] Teste: o texto é o mesmo nos oito motivos de `MotivoParada` (P24) e traz "Anote seus horários para registrar depois." (P25).
 - [ ] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
   portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco; **giro de tela e volta pelos recentes sem processo novo** não mostram a frase fora de hora (spec §9: se mostrarem e não houver saída sem estado novo, volta ao dono). Capturas: claro, escuro e 2,0×.
+- [ ] **Aceite da T1 a 360dp com fonte 2,0× (P36).** *Com a frase:* o aviso "Não desinstale o app nem limpe os dados dele." pode precisar de rolagem. Duas capturas: ao abrir, com os dois
+  botões à vista e nenhum texto cortado na lateral; e rolada, com o cartão inteiro à vista ou alcançado. Quanto do aviso aparece ao abrir não é critério: "só a primeira linha" é medida
+  do HTML. *Sem a frase:* vale a regra de antes, o aviso inteiro visível sem rolar, e a captura ao abrir o prova. Não criar variante da tela para 2,0×.
 - [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
   fazê-la entrar depois do primeiro desenho.
 - [ ] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
