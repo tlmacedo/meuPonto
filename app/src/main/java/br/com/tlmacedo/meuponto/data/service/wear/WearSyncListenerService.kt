@@ -104,8 +104,10 @@ class WearSyncListenerService : WearableListenerService() {
     }
 
     /**
-     * Resposta com a restauração parada. Vai direto pelo cliente do relógio, porque o caso de uso lê o banco. Sem os campos
-     * do dia, o relógio mostra os valores vazios dele até a próxima sincronização.
+     * Resposta com a restauração parada. Vai direto pelo cliente do relógio, porque o caso de uso lê o banco.
+     *
+     * Com o portão fechado não há como ler o banco: as horas e os saldos vão como "sem dado", para o relógio não mostrar
+     * zero. Os saldos saem em vermelho, resíduo conhecido que a C-152 corrige no relógio.
      */
     private suspend fun pedirParaAbrirOApp() {
         try {
@@ -114,6 +116,9 @@ class WearSyncListenerService : WearableListenerService() {
                 dataMap.putString(
                     WearSyncConstants.KEY_MOTIVO_BLOQUEIO, getString(R.string.wear_bloqueio_restauracao_parada)
                 )
+                dataMap.putString(WearSyncConstants.KEY_TRABALHADO, WearSyncConstants.VALOR_SEM_DADO)
+                dataMap.putString(WearSyncConstants.KEY_SALDO_DIA, WearSyncConstants.VALOR_SEM_DADO)
+                dataMap.putString(WearSyncConstants.KEY_SALDO_ATUAL, WearSyncConstants.VALOR_SEM_DADO)
                 // O relógio só é avisado se o conteúdo mudar.
                 dataMap.putLong("timestamp", System.currentTimeMillis())
             }

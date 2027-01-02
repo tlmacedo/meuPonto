@@ -14,4 +14,7 @@ object WearSyncConstants {
     const val KEY_COMMAND_REGISTER = "register_point"
     const val KEY_PRECISA_ABRIR_APP = "precisa_abrir_app"
     const val KEY_MOTIVO_BLOQUEIO = "motivo_bloqueio"
+
+    /** Valor de horas ou saldo que o celular não tem para mostrar. Campo ausente apareceria no relógio como zero. */
+    const val VALOR_SEM_DADO = "--:--"
 }

@@ -136,7 +136,11 @@ class EntradasComPortaoFechadoTest {
         assertThat(shadowOf(context).nextStartedActivity.component!!.className).isEqualTo(MainActivity::class.java.name)
     }
 
-    /** Só os dois campos da resposta: os outros, ausentes, aparecem no relógio como "sem dado", e não como zero de verdade. */
+    /**
+     * Trabalhado, saldo do dia e banco vão como `--:--`: ausentes, o relógio os mostraria como zero de verdade. Os dois
+     * saldos aparecem em vermelho até a C-152, porque o texto começa com "-". Os outros campos não vão: sem
+     * `em_expediente`, o relógio mostra FORA e o botão ENTRADA.
+     */
     @Test
     @Config(qualifiers = "pt-rBR")
     fun `o relogio recebe o pedido de abrir o app, sem registrar`() {
@@ -154,8 +158,13 @@ class EntradasComPortaoFechadoTest {
         assertThat(dados.getBoolean(WearSyncConstants.KEY_PRECISA_ABRIR_APP)).isTrue()
         assertThat(dados.getString(WearSyncConstants.KEY_MOTIVO_BLOQUEIO))
             .isEqualTo("Abra o Meu Ponto no celular para concluir a restauração.")
+        val valores = listOf(
+            WearSyncConstants.KEY_TRABALHADO, WearSyncConstants.KEY_SALDO_DIA, WearSyncConstants.KEY_SALDO_ATUAL
+        )
+        assertThat(valores.associateWith { dados.getString(it) }).isEqualTo(valores.associateWith { "--:--" })
         assertThat(dados.keySet()).containsExactly(
-            WearSyncConstants.KEY_PRECISA_ABRIR_APP, WearSyncConstants.KEY_MOTIVO_BLOQUEIO, "timestamp"
+            WearSyncConstants.KEY_PRECISA_ABRIR_APP, WearSyncConstants.KEY_MOTIVO_BLOQUEIO, "timestamp",
+            *valores.toTypedArray()
         )
     }
 

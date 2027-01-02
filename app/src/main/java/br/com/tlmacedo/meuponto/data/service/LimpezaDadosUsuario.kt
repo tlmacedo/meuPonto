@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStor
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferencesDataStore
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
+import br.com.tlmacedo.meuponto.data.service.wear.WearSyncConstants
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -192,9 +193,9 @@ class LimpezaDadosUsuario @Inject constructor(
     private suspend fun limparRelogio() {
         wearSyncService.syncPontoStatus(
             data = "--/--",
-            trabalhado = "--:--",
-            saldoDia = "--:--",
-            saldoAtual = "--:--",
+            trabalhado = WearSyncConstants.VALOR_SEM_DADO,
+            saldoDia = WearSyncConstants.VALOR_SEM_DADO,
+            saldoAtual = WearSyncConstants.VALOR_SEM_DADO,
             ultimoPonto = null,
             ultimoTipo = null,
             emExpediente = false,
