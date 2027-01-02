@@ -2,12 +2,12 @@
 
 Data: 2026-12-30, revisão 16 de 2027-01-02. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. A **medição curta** da
-P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde. Não há pergunta esperando resposta; seguem sem decisão uma correção preventiva (P39 e R14) e os R15 a R19, a rever no PR 5 (seção 19).
+P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde. Não há pergunta esperando resposta; seguem sem decisão uma correção preventiva (P39 e R14) e os R15 a R20, a rever no PR 5 (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
 (seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
-A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P41, da revisão e da conferência do PR 3, e a conferência das cinco periódicas no app real (seção 33). A 16 registra a P42 e a rodada 1 da revisão do PR 4 (seção 34). M1, M2 e M4 foram medidas no
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P41, da revisão e da conferência do PR 3, e a conferência das cinco periódicas no app real (seção 33). A 16 registra a P42, as rodadas 1 e 2 da revisão do PR 4 e as provas no emulador (seção 34). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -92,7 +92,7 @@ desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem
 | P39 | 01/01/2027, sobre o processo que nasce antes do desbloqueio: **"Reproduzir no emulador antes de decidir"**. Resultado: **não reproduzido** (seção 7.1, R14). A correção preventiva sugerida pela revisão não foi adotada nem decidida |
 | P40 | 01/01/2027, sobre a falta de trabalho antes do reparo, no app real: **"Não conta; seguir"** (seção 15.2) |
 | P41 | 01/01/2027, sobre o erro inesperado na partida: **"Seguir a spec: sem pasta, o app abre"** (seção 7.1) |
-| P42 | 02/01/2027, sobre a lista do pacote ilegível em `aplicado/`: **"Manter como está (Recomendada)"** (seção 7.6) |
+| P42 | 02/01/2027, sobre a lista do pacote ilegível em `aplicado/`: **"Manter como está (Recomendada)"**. No mesmo dia, já sabendo que `antigo/` é apagada no passo 1, confirmou: **"Manter e corrigir o texto (Recomendada)"** (seções 7.6 e 19) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -793,7 +793,7 @@ recálculo parte dos mesmos pontos, e a cópia das notificações só cria a de 
 (`garantirParaEmpregosSemConfiguracao`).
 
 **Lista ilegível em `aplicado/` (P42).** Nenhuma ação roda, o erro fica no log, a pasta e a lista ficam, e o aviso T2 volta a cada abertura até
-resolver pelo suporte. Os passos 1, 3 e 4 não dependem da lista e rodam: `antigo/` sai no passo 1, como sempre.
+resolver pelo suporte (a T2 não oferece esse caminho: R20). Os passos 1, 3 e 4 não dependem da lista e rodam: `antigo/` sai no passo 1, como em toda restauração.
 
 **O que não depende de ordem.** A escolha entre primeiro uso e tela inicial observa a preferência e o banco
 (`MainViewModel.isPrimeiraExecucao`): só vai ao primeiro uso se a marca faltar **e** não houver emprego. Num backup com
@@ -1207,9 +1207,10 @@ quando acha o portão fechado. Nada vai ao disco, não há contagem e nenhuma de
 - Com o portão aberto ele é ignorado.
 - Se ele se perder, a tela volta como na primeira vez, sem a frase. A frase é decisão do dono (P26): se a S27 falhar, **volta a ele** antes de o PR 4 ser mesclado.
 - Se o sistema recriar a tela num processo novo com ele, a frase continua certa, porque toda partida tenta de novo antes de a tela existir.
-- SUPOSIÇÃO, por leitura, sem prova: no giro de tela e na volta pelos recentes sem processo novo não há partida, e o `Intent` da tarefa guarda o extra. A frase
-  poderia aparecer sem a pessoa ter tocado no botão. O PR 4 testa os dois casos; se a frase aparecer fora de hora e não houver saída sem estado novo, volta ao dono.
-- SUPOSIÇÃO (S27): o extra chega à T1 depois do encerramento. A M5 mediu a reabertura, não o extra.
+- **Giro e recentes: suposição resolvida no emulador, API 36, em 02/01/2027, sem mudança.** Depois de "Tentar de novo", a frase continua no giro e na volta pelos recentes, com o mesmo
+  processo e com processo novo, e some ao abrir pelo ícone. Sem tentativa, não aparece em nenhum desses casos. Avaliação da coordenação do PR, não decisão do dono: isso não é
+  "fora de hora", porque a frase só aparece depois de a pessoa ter tocado no botão e continua verdadeira. Observação: em paisagem a frase fica quase fora da vista até rolar.
+- **S27 confirmada no mesmo emulador:** o extra chega à T1 depois do encerramento; o PID muda e a frase volta.
 
 **O que a pessoa vê:** o andamento durante o preparo, com o voltar bloqueado; a mensagem "Backup
 conferido. O app vai reabrir para concluir a restauração."; a tela de abertura do sistema enquanto a aplicação roda; o
@@ -1322,7 +1323,8 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R16 | `Error` (por exemplo `OutOfMemoryError`) num passo da conclusão com `aplicado/`: `ConclusaoDaRestauracao.tentar` só captura `Exception` | Os passos seguintes não rodam **neste processo**, inclusive o 4 (exceção escrita na 7.6). O "Entendi" fecha o aviso, a pasta fica e a partida seguinte repete. **A rever no PR 5, levar ao dono**; nada muda agora |
 | R17 | A troca das duas filas com `REPLACE` roda em toda partida que encontra `restauracao_local/`. Com `aplicado/` ou `preparando/`, isso se repete até o "Entendi" conseguir limpar | A 8.6 já aceita cortar um envio em andamento. Falta dizer: se o corte cair entre o envio da foto e a marcação de sincronizado (`CloudSyncQueueWorker`), **a mesma foto pode subir duas vezes**. Leitura de código, não reproduzido. **A rever no PR 5, levar ao dono**; nada muda agora |
 | R18 | Falha permanente com `aplicado/`: lista ilegível (P42) ou ação que sempre falha | A T2 volta a cada abertura, e os passos 3 e 4 se repetem a cada partida, inclusive em segundo plano. Se a ação que falha não for a `refazer_recalculos`, esta desmarca de novo a cada vez, e os recálculos rodam de novo em toda partida; com a lista ilegível, não, porque nenhuma ação roda. **A rever no PR 5, levar ao dono**; nada muda agora |
-| R19 | Preparo novo com `aplicado/pacote.lista` no disco, isto é, com ação pendente: `PreparoRestauracao` aceita `aplicado/` como sobra e a apaga. Só existe a partir do PR 5, que liga o preparo | Se o preparo novo falhar ou for cancelado depois disso, a ação pendente se perde: nenhuma partida a repete. **A rever no PR 5, levar ao dono**: recusar o preparo nesse caso ou aceitar por escrito; nada muda agora |
+| R19 | Preparo novo com `aplicado/pacote.lista` no disco, isto é, com ação pendente: `PreparoRestauracao` aceita `aplicado/` como sobra e a apaga. Só existe a partir do PR 5, que liga o preparo | `aplicado/` é apagada no começo do preparo (`liberarLugar`), antes de o pacote novo existir. A ação pendente se perde, e nenhuma partida a repete, se depois disso o preparo falhar, for cancelado ou cair; e também se ele **der certo** e o pacote for recusado na abertura (P11, por exemplo) ou não chegar a ser aplicado: a partida acha `preparando/`, abre os dados de antes e não lê lista nenhuma. **A rever no PR 5, levar ao dono**: recusar o preparo nesse caso ou aceitar por escrito. Recusar tem um custo: na P42 a limpeza do "Entendi" nunca acontece, e o preparo novo é a única saída de dentro do app que não passa por excluir a conta. Nada muda agora |
+| R20 | "Até resolver pelo suporte" (7.6, P42): a T2 só tem "Entendi", sem caminho para o suporte nem diagnóstico, que são da T1 | Com a lista ilegível, a pessoa vê "Backup restaurado" a cada abertura e nada na tela diz que há um problema ou a quem recorrer. **A rever no PR 5, levar ao dono**; a tela não muda agora |
 
 ## 14. Telas e textos
 
@@ -1347,8 +1349,8 @@ pelo sistema), segue para a `MainActivity`.
   primeiro item do cartão, em destaque, para ficar visível com fonte 2,0× sem rolar. **Exceção (P36):** o estado depois de uma tentativa que falhou, abaixo.
 - **Um texto só** para os oito motivos de `MotivoParada`, inclusive `SINCRONIZACAO_RECUSADA` (P13, P24). O motivo vai no diagnóstico.
 - **Depois de uma tentativa que falhou (P26, seção 9):** a frase entra entre o texto de abertura e o cartão, como mensagem de apoio, na cor normal
-  de texto, sem cor de erro. É anunciada ao leitor de tela (`liveRegion` educada, como o erro da `BloqueioScreen`). SUPOSIÇÃO (S28): lá o texto surge
-  com a tela já aberta; aqui ele pode nascer junto com ela e não ser anunciado. O TalkBack prova; se falhar, a frase entra logo depois do primeiro desenho.
+  de texto, sem cor de erro. É anunciada ao leitor de tela (`liveRegion` educada, como o erro da `BloqueioScreen`). Lá o texto surge
+  com a tela já aberta; aqui ele nasce junto com ela. O TalkBack o leu depois do título, no emulador, em 02/01/2027 (S28): não foi preciso fazê-lo entrar depois do primeiro desenho.
   **Mostrado ao dono e decidido em 01/01/2027, à noite (P36).** O desenho que faltava, no Claro com fonte normal e 2,0×, foi visto por ele; o do Escuro 1 já existia, com
   fonte normal.
 - **Fonte 2,0× nesse estado (P36):** a frase empurra o cartão, e ao abrir o aviso "Não desinstale o app nem limpe os dados dele." pode não aparecer inteiro. No mockup, a
@@ -1799,8 +1801,8 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). No app real, o reparo saiu uma vez por processo e não repetiu ao sair e voltar (seção 15.2). Partida por alarme, receptor, mensagem ou widget: testes do PR 3 |
 | S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido, confirmado na amostra só para perda produzida pelo roteiro: 10 de 10 por API (medição curta, etapa g). A perda por colisão no fim da espera não apareceu, e o reparo dela não foi medido (etapas i e d) |
 | S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | **Confirmada só na amostra** da medição curta, etapa f: 20 de 20 por API, nenhuma interrompida, com a tarefa vazia e única por cópia (seção 15.2). Não cobre a entrega que cai perto do fim da espera: colisão não reproduzida na etapa i. O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais, a conferência do PR 3 viu as cinco com trabalho depois do reparo, 5 de 5 voltas por API (seção 15.2); não mediu quando a primeira execução de cada uma termina |
-| S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | Emulador, no PR 4, inclusive giro de tela e volta pelos recentes. Se falhar, a tela fica sem a frase e a P26 volta ao dono antes do merge do PR 4 |
-| S28 | A frase da nova tentativa é anunciada pelo leitor de tela mesmo nascendo com a T1 (seção 14) | TalkBack, no PR 4. Se falhar, a frase entra depois do primeiro desenho |
+| S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | **Confirmada** no emulador, API 36, em 02/01/2027: o PID muda e a frase volta. Giro e recentes na seção 9 |
+| S28 | A frase da nova tentativa é anunciada pelo leitor de tela mesmo nascendo com a T1 (seção 14) | **Confirmada** no emulador, API 36, em 02/01/2027: o TalkBack lê a frase depois do título |
 
 **Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
 
@@ -1860,6 +1862,8 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - T2 e T3: cada aviso mostra o título e o texto dele, iguais aos da seção 14, e nenhum do outro, antes e depois do toque.
 - Partida: com o portão aberto, `MeuPontoApplication.onCreate` inicia a conclusão (7.6) uma vez, mesmo sem tela; com o portão fechado, nenhuma.
 - `MainActivity` composta: sem aviso não há diálogo; com aviso ele aparece, e o "Entendi" chega à conclusão. O estado salvo só é ignorado enquanto a T2 espera.
+  Com aviso, a navegação recebe `dialogoDaActivityAberto` verdadeiro, para não abrir outro diálogo junto; sem aviso nem outra pergunta, falso.
+- A conclusão é uma instância só no processo: a partida inicia a mesma que a `MainActivity` observa. Sem isso o aviso nunca apareceria.
 - Lista ilegível em `aplicado/` (P42), em duas partidas seguidas: nenhuma ação roda, a lista e a pasta ficam, e a T2 volta.
 - Queda no meio do apagar do "Entendi", com `aplicado/` e com `preparando/`: a partida seguinte abre, avisa de novo e termina de apagar.
 - T5: cada entrada fica indisponível só com a outra restauração em andamento, com a explicação à vista; o andamento pela lista aparece e some na falha.
@@ -1907,7 +1911,7 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
 As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P41, da revisão e da conferência do PR 3, são de 01/01/2027. A P42, da revisão do PR 4, é de 02/01/2027.
-**Não há pergunta esperando resposta nesta spec.** Seguem **sem decisão** a correção preventiva do R14 (o dono pediu para reproduzir antes de decidir, P39, e o caso não foi reproduzido) e o R15, a pasta de trabalho vazia, pendência a rever no PR 5, quando será levada ao dono como pergunta. Também os R16 a R19, da revisão do PR 4, do mesmo modo.
+**Não há pergunta esperando resposta nesta spec.** Seguem **sem decisão** a correção preventiva do R14 (o dono pediu para reproduzir antes de decidir, P39, e o caso não foi reproduzido) e o R15, a pasta de trabalho vazia, pendência a rever no PR 5, quando será levada ao dono como pergunta. Também os R16 a R20, da revisão do PR 4, do mesmo modo.
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
 plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137.
@@ -1944,7 +1948,8 @@ decidiu que o PR 3 começa.
 
 | # | Pergunta | Decisão do dono |
 | --- | --- | --- |
-| P42 | Se, depois de uma restauração já aplicada, a lista do pacote ficar ilegível (arquivo corrompido em `aplicado/`), o que o app deve fazer com o aviso "Backup restaurado"? | **"Manter como está (Recomendada)".** Segue a spec: nada é apagado, o erro fica no log, as ações finais não rodam e o aviso volta a cada abertura até resolver pelo suporte. Sem mudança de código |
+| P42 | Se, depois de uma restauração já aplicada, a lista do pacote ficar ilegível (arquivo corrompido em `aplicado/`), o que o app deve fazer com o aviso "Backup restaurado"? | **"Manter como está (Recomendada)".** Segue a spec: a pasta `aplicado/` e a lista ficam, e `antigo/` sai no passo 1, como em toda restauração; o erro fica no log, as ações finais não rodam e o aviso volta a cada abertura até resolver pelo suporte (R20). Sem mudança de código |
+| P42, confirmação | A primeira versão deste registro dizia "nada é apagado", e isso é falso: o estado anterior (`antigo/`) é apagado no passo 1. Sabendo disso, manter? | **"Manter e corrigir o texto (Recomendada)".** Em 02/01/2027. Só o texto mudou; sem mudança de código |
 
 ## 20. Registro de revisão
 
@@ -2047,6 +2052,38 @@ iniciou o processo. O dono trocou a regra (P18, seção 2), e a seção 28 diz o
 | Lista ilegível em `aplicado/`: o aviso volta sempre | P42: fica como está (7.6) |
 | O texto dizia que o estado salvo é ignorado na partida inteira | Texto ajustado ao código (7.6) |
 | `Error` num passo, foto em duplicata, falha permanente e preparo novo sobre ação pendente | R16 a R19, a rever no PR 5 (13) |
+| **Importante, da adversária:** faltavam as provas no emulador que o próprio plano exige | **Feitas em 02/01/2027**, emulador API 36, APK do `04f36a89`; lista e limites abaixo |
+| Reinício sem guarda em `AguardandoDesbloqueio` | **Descartado:** caso quase inalcançável; o processo nascido antes do desbloqueio não foi reproduzido (P39, R14) |
+| As capturas Roborazzi não são verificação: `verifyRoborazziDebug` já acusa diferenças na `master` | **Descartado neste PR:** é a C-114, anterior a ele |
+| Erros de `lintDebug` | **Descartado neste PR:** anteriores ao PR 4 |
+
+**Provas no emulador (02/01/2027, API 36, APK do `04f36a89`):**
+
+| O que | Resultado |
+| --- | --- |
+| T1 e notificação | Aparecem; a T1 cancela a notificação |
+| "Enviar diagnóstico" | Abre o compartilhar, sem dado pessoal no texto |
+| "Tentar de novo" (S27), giro e recentes | O PID muda e a frase volta; giro e recentes na seção 9 |
+| TalkBack (S28) | Lê a frase depois do título |
+| Parada resolvida | Com a pasta de trabalho vazia e com ela ausente, o app abre |
+| T3 | Voltar e toque fora não fecham; cabe a 360dp com fonte 2,0× |
+| T2 | Com um pacote montado à mão. Prova a aplicação e a T2, **não o preparo**, que não tem quem o chame até o PR 5 |
+| Troca das duas filas com a partida iniciada pela própria fila | Passou, **numa volta só** |
+
+**Não cobertos no emulador:** "Concluindo…" não apareceu na gravação, e só há a captura do teste de tela; uso normal, com giro e bloqueio, fica para o aparelho; tema escuro; T1 e T2 com fonte 2,0×.
+
+**Observações do emulador aceitas sem mudança:** a margem lateral de T2 e T3 é de cerca de 46dp com fonte normal, contra cerca de 21dp no mockup, porque as duas usam o `ThemedAlertDialog`
+padrão do app, e mudá-la seria ajuste de componente compartilhado; a linha `etapa:` do diagnóstico tem texto técnico, porque é para o suporte.
+
+**Revisão do código do PR 4, rodada 2 (02/01/2027), por subagente Sonnet.** Sem bloqueante, um importante. Nenhum comportamento mudou:
+
+| Apontamento | Como foi resolvido |
+| --- | --- |
+| **Importante:** o registro da P42 dizia "nada é apagado", e `antigo/` é apagada no passo 1 | Texto corrigido e confirmado pelo dono (7.6, 19) |
+| R19 incompleto | A ação também se perde com o preparo que dá certo e é recusado ou não concluído; custo de recusar o preparo (13) |
+| "Até resolver pelo suporte" sem caminho na T2 | R20, a rever no PR 5 (13) |
+| Nenhum teste percebia a conclusão deixar de ser uma instância só | Teste novo (17) |
+| O teste da `MainActivity` aceitava qualquer valor em `dialogoDaActivityAberto` | O teste confere o valor, com e sem aviso (17) |
 
 ## 21. O que a revisão 3 cortou e por quê
 
@@ -2259,13 +2296,14 @@ comportamentos novos são dois: o valor que o telefone manda ao relógio com o p
 
 ## 34. O que a revisão 16 mudou
 
-**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e nenhum comportamento mudou.** Esta revisão registra a resposta do dono à P42 e a rodada 1 da revisão do PR 4.
+**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e nenhum comportamento mudou.** Esta revisão registra a resposta do dono à P42, as rodadas 1 e 2 da revisão do PR 4 e as provas no emulador.
 
 | Mudança | Onde | Origem |
 | --- | --- | --- |
-| P42: lista ilegível em `aplicado/` fica como está | 2, 7.6, 19 | Dono, 02/01/2027 |
+| P42: lista ilegível em `aplicado/` fica como está; o texto diz que `antigo/` sai no passo 1 | 2, 7.6, 19 | Dono, 02/01/2027 |
 | O estado salvo só é ignorado enquanto a T2 espera o "Entendi" | 7.6 | Ajuste de revisão: o texto passa a dizer o que o código faz |
 | Um `Error` num passo é exceção à regra de o passo 4 rodar sempre | 7.6, 13 (R16) | Revisão do PR 4; leitura de código |
-| R17 a R19, a rever no PR 5 | 13, 19 | Revisão do PR 4; leitura de código |
-| Testes dos avisos, da partida, da `MainActivity`, da lista ilegível e da queda na limpeza | 17 | Revisão do PR 4 |
+| R17 a R20, a rever no PR 5 | 13, 19 | Revisão do PR 4; leitura de código |
+| S27, S28 e a suposição do giro e dos recentes resolvidas | 9, 14, 16 | Emulador, 02/01/2027 |
+| Testes dos avisos, da partida, da `MainActivity`, da instância única da conclusão, da lista ilegível e da queda na limpeza | 17 | Revisão do PR 4 |
 | Revisão do PR 4 feita por Sonnet | 20 | Codex no limite de uso |

@@ -7,9 +7,9 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 15), citada como
-"spec §n"; decisões como P1 a P41, medições como M1 a M12, suposições como S1 a S28 (S16
-retirada), resíduos como R1 a R15.
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 16), citada como
+"spec §n"; decisões como P1 a P42, medições como M1 a M12, suposições como S1 a S28 (S16
+retirada), resíduos como R1 a R20.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
@@ -646,9 +646,9 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
   cada; sem a pasta, nenhuma troca; com chamados desabilitados, backup desligado ou exclusão de conta pendente, a fila correspondente não é trocada.
 - [x] A troca é uma chamada à parte, usada só no passo 4. `agendarSyncImediato` e `enqueue` continuam em `KEEP`, com teste que o fixa: o `REPLACE` no uso normal cortaria
   envios em andamento. O resultado é o mesmo se `AgendadorTarefasApp.agendar` rodar antes ou depois do passo 4.
-- [ ] **Conferência no emulador, com o app de verdade (spec §8.6):** depois de uma restauração, `dumpsys jobscheduler` mostra trabalho para as duas filas que
+- [x] **Conferência no emulador, com o app de verdade (spec §8.6):** depois de uma restauração, `dumpsys jobscheduler` mostra trabalho para as duas filas que
   tinham item a enviar. Incluir uma partida iniciada pelo trabalho da própria fila com `restauracao_local/` no disco, caso não medido (spec §8.6): se a fila ficar sem
-  trabalho, parar e levar ao dono. Registrada no PR; não é teste automatizado.
+  trabalho, parar e levar ao dono. Registrada no PR; não é teste automatizado. **Feita em 02/01/2027, API 36, numa volta só:** a troca funcionou com a partida iniciada pela própria fila.
 - [x] O "Entendi" também espera essa troca. Se ela falhar ao enfileirar, a pasta fica e a partida seguinte repete. As periódicas não entram aqui: são
   reparadas na primeira abertura de tela do processo (PR 3), e o passo 4 em segundo plano não as repara.
 - [x] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
@@ -674,8 +674,8 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 - [x] **Aceite da T1 a 360dp com fonte 2,0× (P36).** *Com a frase:* o aviso "Não desinstale o app nem limpe os dados dele." pode precisar de rolagem. Duas capturas: ao abrir, com os dois
   botões à vista e nenhum texto cortado na lateral; e rolada, com o cartão inteiro à vista ou alcançado. Quanto do aviso aparece ao abrir não é critério (critério deste plano, não frase do dono): "só a primeira linha" é medida
   do HTML. *Sem a frase:* vale a regra de antes, o aviso inteiro visível sem rolar, e a captura ao abrir o prova. Não criar variante da tela para 2,0×.
-- [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
-  fazê-la entrar depois do primeiro desenho.
+- [x] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
+  fazê-la entrar depois do primeiro desenho. **Feito em 02/01/2027, API 36:** a frase volta com o PID novo, e o TalkBack a lê depois do título. No giro e nos recentes ela continua, só depois de uma tentativa (spec §9).
 - [x] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
   injetável no teste; é chamado mesmo se abrir a tela lançar.
 - [x] Abrir, tentar e enviar diagnóstico não apagam nem movem nada: retrato por hash de `antigo/` e do pacote.
@@ -698,15 +698,23 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
   novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
 - [x] Implementar → commit. Catracas, suíte completa → PR (o PR ainda não foi aberto).
 
-**Estado em 02/01/2027:** Tarefas 4.1 a 4.3 implementadas na branch `feat/c122-pr4-telas`, sem PR, com a rodada 1 da revisão feita (abaixo). Por provar, só no emulador: o trabalho das duas filas no `dumpsys`,
-com a partida iniciada pela própria fila; a frase depois do reinício de verdade (S27), a volta pelos recentes e o TalkBack (S28). Os testes JVM cobrem o `Intent`, não o encerramento real do processo.
+**Estado em 02/01/2027:** Tarefas 4.1 a 4.3 implementadas na branch `feat/c122-pr4-telas`, sem PR, com as rodadas 1 e 2 da revisão e as provas no emulador feitas (abaixo). Falta o uso normal no aparelho.
 
 **Revisão do PR 4, rodada 1 (02/01/2027).** Revisores: subagentes Sonnet, comum e adversária, porque o Codex está no limite de uso. Ajustes só em testes e documentos:
 
 - [x] Testes que pegam aviso trocado ou ausente, conclusão não chamada na partida e diálogo fora da `MainActivity`, cada um provado por mutação; e dois de caracterização: lista ilegível em
   `aplicado/` e queda no meio do apagar do "Entendi" (spec §17).
 - [x] Decisão do dono sobre a lista ilegível: P42, fica como está. Estado salvo: texto ajustado ao código. Resíduos R16 a R19 na spec §13, a rever no PR 5.
-- As conferências de emulador das Tarefas 4.1 e 4.2 seguem abertas.
+- [x] **Importante da adversária: provas no emulador.** Feitas em 02/01/2027, API 36, APK do `04f36a89`: T1 e notificação, diagnóstico, S27, S28, parada resolvida (pasta vazia e ausente), T3,
+  T2 com pacote montado à mão (prova a aplicação e a T2, **não o preparo**, que é do PR 5) e troca das filas com a partida iniciada pela própria fila, numa volta. Resultados na spec §20.
+- **Não cobertos no emulador:** "Concluindo…" na gravação (só há a captura do teste de tela); uso normal com giro e bloqueio, que fica para o aparelho; tema escuro; T1 e T2 com fonte 2,0×.
+- Descartes e observações aceitas sem mudança, com o motivo de cada um: spec §20.
+
+**Revisão do PR 4, rodada 2 (02/01/2027).** Subagente Sonnet. Sem bloqueante; um importante, o texto da P42. Ajustes só em testes e documentos:
+
+- [x] P42: o texto dizia "nada é apagado", e `antigo/` sai no passo 1. Corrigido; o dono confirmou, já sabendo disso: "Manter e corrigir o texto (Recomendada)".
+- [x] R19 completado e R20 novo (a T2 não leva ao suporte), a rever no PR 5.
+- [x] Testes: a conclusão é uma instância só; `dialogoDaActivityAberto` com e sem aviso. Cada um provado por mutação.
 
 **Aparelho (PR 4):** só uso normal, com backup e restauração. T1, notificação e diálogos são forçados em **emulador**.
 
@@ -733,8 +741,9 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Rever o R15 (spec §13): o preparo cancelado ou com falha apaga só `preparando/` e deixa `restauracao_local/` vazia, e com ela um erro passageiro na
   partida vira Parada. A partir do PR 4, a partida seguinte com o portão aberto a remove depois do passo 4 (spec §7.6); a janela do risco vai da falha ou do
   cancelamento do preparo até essa remoção. Apontado na rodada 3 da revisão do PR 3; levar ao dono, como pergunta, se e como tratar.
-- [ ] Rever os R16 a R19 (spec §13), da revisão do PR 4, e levá-los ao dono como perguntas: `Error` num passo da conclusão; foto que pode subir duas vezes com o `REPLACE`; falha
-  permanente que repete a T2 e, conforme a ação, os recálculos; e **preparo novo sobre `aplicado/pacote.lista`**: recusar ou aceitar por escrito.
+- [ ] Rever os R16 a R20 (spec §13), da revisão do PR 4, e levá-los ao dono como perguntas: `Error` num passo da conclusão; foto que pode subir duas vezes com o `REPLACE`; falha
+  permanente que repete a T2 e, conforme a ação, os recálculos; **preparo novo sobre `aplicado/pacote.lista`**: recusar, o que na P42 tira a saída de dentro do app, ou aceitar por escrito; e
+  a T2 que se repete na P42 sem caminho para o suporte (R20).
 - [ ] Inverter primeiro os testes de `RestauracaoLocalJanelaTest`: durante o preparo, o caminho oficial tem banco, o DAO
   responde e uma queda deixa tudo igual. Falham com o código atual.
 - [ ] Os outros três testes passam a fazer preparo, confirmação, aplicação e **só então** abrir o Room. Extrair um
