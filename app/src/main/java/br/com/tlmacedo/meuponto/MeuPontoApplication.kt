@@ -18,6 +18,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
+import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
 import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaConformePortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
@@ -30,7 +31,6 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.conferirBancoNovo
 import br.com.tlmacedo.meuponto.data.local.restauracao.decidirErroInesperado
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
-import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
@@ -77,7 +77,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
-    lateinit var migracaoManager: MigracaoManager
+    lateinit var conclusaoDaRestauracao: ConclusaoDaRestauracao
 
     @Inject
     lateinit var assinaturaSyncManager: AssinaturaSyncManager
@@ -192,7 +192,8 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         acompanharSegundoPlano()
         acompanharTelaApagada()
         inicializarAdMob()
-        executarMigracoes()
+        // Inclui as migrações de dados pendentes: depois de uma restauração elas esperam as ações dela (C-122).
+        conclusaoDaRestauracao.iniciar(applicationScope)
         agendarWorkers()
         inicializarSincronizacaoAssinatura()
         inicializarProviderDataSources()
@@ -277,20 +278,6 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
                 }
             } catch (erro: Exception) {
                 Timber.w(erro, "Falha ao inicializar AdMob")
-            }
-        }
-    }
-
-    /**
-     * Executa migrações de dados pendentes em background.
-     * Falhas são capturadas e registradas sem propagar para o escopo principal.
-     */
-    private fun executarMigracoes() {
-        applicationScope.launch {
-            try {
-                migracaoManager.executarMigracoesPendentes()
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao executar migrações pendentes")
             }
         }
     }

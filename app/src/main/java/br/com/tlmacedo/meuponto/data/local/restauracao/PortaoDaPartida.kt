@@ -30,7 +30,13 @@ internal object PortaoDaPartida {
 
     val aberto: Boolean get() = estado == EstadoDoPortao.Aberto
 
+    /** O que a partida encontrou ou produziu no disco: decide o que roda depois e qual aviso aparece (spec §7.6). */
+    @Volatile
+    var resultado: ResultadoDaPartida? = null
+        private set
+
     fun decidir(resultado: ResultadoDaPartida) {
+        this.resultado = resultado
         estado = when (resultado) {
             // `preparando/` e `aplicado/` não são estados ativos: os dados no lugar oficial estão inteiros.
             ResultadoDaPartida.NadaAFazer, ResultadoDaPartida.Aplicada, ResultadoDaPartida.NaoConcluida -> EstadoDoPortao.Aberto
@@ -39,11 +45,13 @@ internal object PortaoDaPartida {
     }
 
     fun aguardarDesbloqueio() {
+        resultado = null
         estado = EstadoDoPortao.Fechado(MotivoDoPortao.AguardandoDesbloqueio)
     }
 
     @VisibleForTesting
     fun redefinir() {
+        resultado = null
         estado = EstadoDoPortao.Fechado(MotivoDoPortao.NaoDecidido)
     }
 }

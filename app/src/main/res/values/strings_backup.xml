@@ -525,4 +525,11 @@
     <string name="backup_restauracao_banco_ocupado">O app ainda estava gravando dados. Nada foi alterado nos seus dados. Feche o app, abra de novo e repita a restauração.</string>
     <string name="backup_restauracao_nao_concluida">A restauração não foi concluída. Nada foi alterado nos seus dados. Verifique a conexão e o espaço livre e tente novamente.</string>
     <string name="backup_restauracao_falha_grave">A restauração falhou e pode ter afetado os dados. Não desinstale o app nem limpe os dados dele: há uma cópia de segurança no aparelho. Procure o suporte.</string>
+
+    <!-- Restauração local aplicada na abertura (C-122): aviso na primeira tela -->
+    <string name="backup_aviso_restaurado_titulo">Backup restaurado</string>
+    <string name="backup_aviso_restaurado_texto">O app está com os dados do backup.</string>
+    <string name="backup_aviso_nao_concluida_titulo">A restauração não foi concluída</string>
+    <string name="backup_aviso_nao_concluida_texto">Seus dados estão como antes dela. Para usar o backup, repita a restauração.</string>
+    <string name="backup_aviso_concluindo">Concluindo…</string>
 </resources>

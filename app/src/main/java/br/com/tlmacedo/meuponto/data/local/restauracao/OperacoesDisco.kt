@@ -118,6 +118,14 @@ internal fun existe(arquivo: File): Boolean = when {
 internal fun ehPasta(arquivo: File): Boolean =
     existe(arquivo) && Files.isDirectory(arquivo.toPath(), LinkOption.NOFOLLOW_LINKS)
 
+/** Remove [pasta] só se estiver vazia: com algo dentro o sistema recusa, e um preparo que começou nunca é atingido. */
+internal fun removerSeVazia(pasta: File): Boolean = try {
+    Files.deleteIfExists(pasta.toPath())
+    true
+} catch (_: IOException) {
+    false
+}
+
 /** O que há em [pasta]. Lança se ela não puder ser listada, em vez do `null` de `File.listFiles`. */
 internal fun listar(pasta: File): List<File> = try {
     Files.newDirectoryStream(pasta.toPath()).use { entradas -> entradas.map { it.toFile() } }

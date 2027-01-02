@@ -28,7 +28,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.fragment.app.FragmentActivity
+import br.com.tlmacedo.meuponto.MeuPontoApplication
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AplicadorDeVisibilidade
 import br.com.tlmacedo.meuponto.presentation.bloqueio.BarrasDoSistema
@@ -38,6 +42,7 @@ import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.EstadoBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.LocalMarcarSaidaEsperandoResultado
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
+import br.com.tlmacedo.meuponto.presentation.restauracao.AvisoRestauracao
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
@@ -57,9 +62,12 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var controleDeBloqueio: ControleDeBloqueio
 
+    @Inject
+    lateinit var conclusaoDaRestauracao: ConclusaoDaRestauracao
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState.takeUnless { dadosAcabaramDeSerTrocados() })
         // C-100: a tela de abertura do sistema fica até se saber se há bloqueio.
         splash.setKeepOnScreenCondition { controleDeBloqueio.estado.value == EstadoBloqueio.CARREGANDO }
         acompanharBloqueio()
@@ -81,6 +89,7 @@ class MainActivity : FragmentActivity() {
             val perguntaRegistroRapidoWidget by viewModel.perguntaRegistroRapidoWidget.collectAsState()
             val estadoBloqueio by controleDeBloqueio.estado.collectAsState()
             val aberto = estadoBloqueio == EstadoBloqueio.ABERTO
+            val avisoDaRestauracao by conclusaoDaRestauracao.aviso.collectAsState()
 
             CompositionLocalProvider(
                 LocalMarcarSaidaEsperandoResultado provides controleDeBloqueio::marcarSaidaEsperandoResultado
@@ -116,7 +125,8 @@ class MainActivity : FragmentActivity() {
                                             aberto = aberto,
                                             dialogoDaActivityAberto =
                                                 conditionalSplashState.showPreferenceDialog ||
-                                                    perguntaRegistroRapidoWidget != null
+                                                    perguntaRegistroRapidoWidget != null ||
+                                                    avisoDaRestauracao != null
                                         )
                                     }
                                 }
@@ -193,11 +203,23 @@ class MainActivity : FragmentActivity() {
                                 }
                             )
                         }
+
+                        // C-122: por último, para ficar por cima dos outros. Espera a abertura animada acabar.
+                        avisoDaRestauracao?.takeIf { aberto && conditionalSplashState.finished }?.let {
+                            AvisoRestauracao(aviso = it, onEntendi = conclusaoDaRestauracao::entendi)
+                        }
                     }
                 }
             }
         }
     }
+
+    /**
+     * C-122: o estado guardado é de antes da restauração e pode apontar para registros que não existem mais. Vale até o
+     * "Entendi"; dali em diante o que se guarda já é do banco novo. O Hilt ainda não injetou esta tela, mas a aplicação sim.
+     */
+    private fun dadosAcabaramDeSerTrocados(): Boolean = PortaoDaPartida.resultado == ResultadoDaPartida.Aplicada &&
+        (application as? MeuPontoApplication)?.conclusaoDaRestauracao?.aviso?.value != null
 
     override fun onStop() {
         super.onStop()

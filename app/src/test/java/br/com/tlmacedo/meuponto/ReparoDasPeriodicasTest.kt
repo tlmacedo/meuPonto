@@ -85,7 +85,7 @@ class ReparoDasPeriodicasTest {
             every { ProcessLifecycleOwner.get() } returns dono
             if (PortaoDaPartida.aberto) anexada.dispensarInjecao()
             anexada.app.apply {
-                migracaoManager = mockk(relaxed = true)
+                conclusaoDaRestauracao = mockk(relaxed = true)
                 assinaturaSyncManager = mockk(relaxed = true)
                 assinaturaTestOverrideDataSource = mockk(relaxed = true)
                 chamadoSyncScheduler = mockk(relaxed = true)
