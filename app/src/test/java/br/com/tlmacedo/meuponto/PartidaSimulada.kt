@@ -15,7 +15,8 @@ import java.io.File
 internal class PartidaSimulada(
     doTeste: Application,
     private val aoConsultarBanco: () -> Unit = {},
-    private val semBackup: () -> File = { doTeste.noBackupFilesDir }
+    private val semBackup: () -> File = { doTeste.noBackupFilesDir },
+    private val aoConsultarServico: () -> Unit = {}
 ) {
     val app = MeuPontoApplication()
     private var publicada = false
@@ -23,6 +24,11 @@ internal class PartidaSimulada(
     private val base = object : ContextWrapper(doTeste.baseContext) {
         // Como no Android: durante `attachBaseContext` a aplicação ainda não foi publicada, e isto é nulo (spec §7.1).
         override fun getApplicationContext(): Context? = app.takeIf { publicada }
+
+        override fun getSystemService(name: String): Any? {
+            if (!publicada) aoConsultarServico()
+            return super.getSystemService(name)
+        }
 
         override fun getNoBackupFilesDir(): File = semBackup()
 

@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoDoPortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.retratoDe
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.After
@@ -132,7 +133,46 @@ class PartidaDoAppTest {
     }
 
     @Test
-    fun `erro inesperado, inclusive falta de memoria, fecha o portao e nao derruba o processo`() {
+    fun `erro inesperado sem a pasta de trabalho abre o app`() {
+        // `getDatabasePath` falha antes de qualquer decisão; o caminho da pasta de trabalho não depende dele.
+        for (erro in listOf(IllegalStateException("x"), OutOfMemoryError("x"))) {
+            PartidaSimulada(context, aoConsultarBanco = { throw erro }).anexar()
+            assertWithMessage("$erro").that(PortaoDaPartida.estado).isEqualTo(EstadoDoPortao.Aberto)
+            assertWithMessage("$erro").that(pastas.trabalho.exists()).isFalse()
+        }
+    }
+
+    @Test
+    fun `erro inesperado com a pasta de trabalho, vazia ou com pacote, fecha o portao`() {
+        check(pastas.trabalho.mkdirs())
+        for (preparar in listOf({}, { cenario().comPacote(PRONTO); Unit })) {
+            preparar()
+            val antes = retratoDe(pastas.trabalho)
+            val partida = PartidaSimulada(context, aoConsultarBanco = { error("x") }).anexar()
+            partida.app.onCreate()
+            assertThat(motivoDaParada()).isEqualTo(MotivoParada.ERRO_INESPERADO)
+            assertThat(partida.injetou()).isFalse()
+            assertThat(retratoDe(pastas.trabalho)).isEqualTo(antes)
+        }
+    }
+
+    /** Sem saber se o aparelho foi desbloqueado, não achar a pasta não prova que ela não existe. */
+    @Test
+    fun `erro ao consultar o desbloqueio fecha o portao mesmo sem a pasta`() {
+        PartidaSimulada(context, aoConsultarServico = { error("x") }).anexar()
+        assertThat(motivoDaParada()).isEqualTo(MotivoParada.ERRO_INESPERADO)
+
+        // Só a primeira consulta falha, e a segunda diz que o aparelho continua bloqueado.
+        shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        var consultas = 0
+        PartidaSimulada(context, aoConsultarServico = { check(consultas++ > 0) }).anexar()
+        assertThat(consultas).isEqualTo(2)
+        assertThat(motivoDaParada()).isEqualTo(MotivoParada.ERRO_INESPERADO)
+    }
+
+    @Test
+    fun `erro inesperado sem como chegar a pasta, inclusive falta de memoria, fecha o portao e nao derruba o processo`() {
+        // Aqui a falha é no próprio caminho da pasta de trabalho, e continua na segunda consulta: não dá para saber se ela existe.
         for (erro in listOf(IllegalStateException("x"), OutOfMemoryError("x"))) {
             val partida = PartidaSimulada(context, semBackup = { throw erro }).anexar()
             partida.app.onCreate()

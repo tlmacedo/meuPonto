@@ -234,6 +234,12 @@ class ReparoDasPeriodicasTest {
     }
 
     @Test
+    fun `erro inesperado na partida sem a pasta de trabalho nao impede o onCreate de seguir`() {
+        val processo = Processo(PartidaSimulada(context, aoConsultarBanco = { error("de teste") }).anexar())
+        coVerify(exactly = 1) { processo.agendador.agendar(any()) }
+    }
+
+    @Test
     fun `com o portao fechado o app nao enfileira nada, nem com a tela aberta`() {
         val processo = Processo(PartidaSimulada(context, semBackup = { error("disco ilegível") }).anexar())
         assertThat(PortaoDaPartida.aberto).isFalse()

@@ -74,6 +74,22 @@ internal fun aplicarRestauracaoPendente(
     conferirBanco: () -> ResultadoDaConferencia
 ): ResultadoDaPartida = Aplicacao(pastas, codigoDoApp, versaoDoBanco, disco, conferirBanco).executar()
 
+/**
+ * Erro inesperado sem estado identificado (spec §7.1). Sem a pasta [trabalho] não há restauração, e quem nunca restaurou
+ * não pode ficar sem abrir o app por um erro passageiro. Com ela no disco, mesmo vazia, os dados podem estar pela metade.
+ *
+ * O erro pode ser falta de memória: é uma consulta só, e se ela ou a montagem do caminho falhar, é Parada.
+ */
+internal fun decidirErroInesperado(erro: Throwable, trabalho: () -> File): ResultadoDaPartida {
+    val semPasta = try {
+        comprovadamenteAusente(trabalho())
+    } catch (_: Throwable) {
+        false
+    }
+    return if (semPasta) ResultadoDaPartida.NadaAFazer
+    else ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, null, null, descrever(erro))
+}
+
 /** Interrompe a aplicação num ponto em que ela não pode decidir ou o sistema recusou. */
 private class ParadaException(val motivo: MotivoParada, val detalhe: String) : Exception()
 
@@ -84,7 +100,7 @@ private class Aplicacao(
     private val disco: OperacoesDisco,
     private val conferirBanco: () -> ResultadoDaConferencia
 ) {
-    // Só para dizer onde parou; nenhuma decisão lê estes dois.
+    // Só para dizer onde parou. A única decisão que lê [estado] é a do erro inesperado: com ele identificado, é Parada.
     private var estado: EstadoRestauracao? = null
     private var item: ItemRestaurado? = null
 
@@ -95,8 +111,10 @@ private class Aplicacao(
     } catch (e: IOException) {
         ResultadoDaPartida.Parada(MotivoParada.PASTA_ILEGIVEL, estado, item, descrever(e))
     } catch (e: Throwable) {
-        // Inclusive falta de memória: com a aplicação pela metade, deixar passar abriria o app com estado misto.
-        ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, estado, item, descrever(e))
+        // Inclusive falta de memória. Com estado identificado a aplicação pode estar pela metade, e deixar passar abriria o
+        // app com estado misto. Sem ele, só abre se a pasta de trabalho comprovadamente não existe.
+        if (estado != null) ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, estado, item, descrever(e))
+        else decidirErroInesperado(e) { pastas.trabalho }
     }
 
     /** Spec §7.2: o nome da pasta decide, e é sincronizado antes de qualquer ação. */

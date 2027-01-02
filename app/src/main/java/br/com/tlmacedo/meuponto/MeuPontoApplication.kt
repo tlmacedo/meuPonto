@@ -20,14 +20,13 @@ import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
 import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
 import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaConformePortao
-import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.VERSAO_DO_BANCO
 import br.com.tlmacedo.meuponto.data.local.restauracao.aplicarRestauracaoPendente
 import br.com.tlmacedo.meuponto.data.local.restauracao.conferirBancoNovo
-import br.com.tlmacedo.meuponto.data.local.restauracao.descrever
+import br.com.tlmacedo.meuponto.data.local.restauracao.decidirErroInesperado
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
@@ -48,6 +47,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.File
 import javax.inject.Inject
 
 /**
@@ -156,11 +156,22 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
                 PortaoDaPartida.aguardarDesbloqueio()
             }
         } catch (e: Throwable) {
-            // Sem saber o que há no disco não se abre os dados, e derrubar o processo impediria a próxima tentativa.
-            PortaoDaPartida.decidir(ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, null, null, descrever(e)))
+            // Derrubar o processo impediria a próxima tentativa. Sem a pasta da restauração o app abre: quem nunca restaurou
+            // não pode ficar de fora por um erro passageiro. Com ela, ou sem dar para saber, o portão fecha: os dados podem
+            // estar pela metade.
+            PortaoDaPartida.decidir(decidirErroInesperado(e) { pastaDeTrabalho(base) })
         }
         // O motivo fica na memória do processo e no log do sistema; nenhum arquivo de registro.
         if (!PortaoDaPartida.aberto) Log.w(TAG, textoTecnico("partida com o portão fechado: ${PortaoDaPartida.estado}"))
+    }
+
+    /**
+     * Só o caminho da pasta de trabalho, porque montar os outros pode ter sido o que falhou. Lança com o aparelho ainda
+     * bloqueado, ou se não der para saber: os arquivos não estão acessíveis, e não achar a pasta não provaria nada.
+     */
+    private fun pastaDeTrabalho(base: Context): File {
+        check(base.getSystemService(UserManager::class.java).isUserUnlocked)
+        return File(base.noBackupFilesDir, PastasRestauracao.NOME_TRABALHO)
     }
 
     private fun aplicarRestauracao(base: Context): ResultadoDaPartida = aplicarRestauracaoPendente(
