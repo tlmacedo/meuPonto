@@ -43,6 +43,8 @@ import br.com.tlmacedo.meuponto.presentation.bloqueio.EstadoBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.LocalMarcarSaidaEsperandoResultado
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.restauracao.AvisoRestauracao
+import br.com.tlmacedo.meuponto.presentation.restauracao.RestauracaoParadaActivity
+import br.com.tlmacedo.meuponto.presentation.restauracao.desviarComPortaoFechado
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
@@ -68,6 +70,13 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState.takeUnless { dadosAcabaramDeSerTrocados() })
+        // C-122: antes de usar o que foi injetado. Girar a tela ou voltar pelos recentes não é tocar em "Tentar de novo".
+        val veioDoToque = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (desviarComPortaoFechado(
+                depoisDeTentar = veioDoToque &&
+                    intent.getBooleanExtra(RestauracaoParadaActivity.EXTRA_DEPOIS_DE_TENTAR, false)
+            )
+        ) return
         // C-100: a tela de abertura do sistema fica até se saber se há bloqueio.
         splash.setKeepOnScreenCondition { controleDeBloqueio.estado.value == EstadoBloqueio.CARREGANDO }
         acompanharBloqueio()

@@ -146,6 +146,12 @@
             android:exported="false"
             android:theme="@style/Theme.MeuPonto" />
 
+        <!-- Restauração local que não pôde terminar (C-122): abre no lugar do app, sem Hilt nem banco -->
+        <activity
+            android:name=".presentation.restauracao.RestauracaoParadaActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MeuPonto" />
+
         <!-- Tela de configuração por instância dos widgets (Resumo do dia, Últimos registros, Resumo detalhado) -->
         <activity
             android:name=".presentation.widget.WidgetConfigActivity"

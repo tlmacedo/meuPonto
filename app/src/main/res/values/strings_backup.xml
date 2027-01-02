@@ -532,4 +532,14 @@
     <string name="backup_aviso_nao_concluida_titulo">A restauração não foi concluída</string>
     <string name="backup_aviso_nao_concluida_texto">Seus dados estão como antes dela. Para usar o backup, repita a restauração.</string>
     <string name="backup_aviso_concluindo">Concluindo…</string>
+
+    <!-- Tela de restauração parada (C-122): abre no lugar do app -->
+    <string name="backup_parada_titulo">A restauração não terminou</string>
+    <string name="backup_parada_abertura">O app não conseguiu concluir a restauração do backup. Nada foi apagado.</string>
+    <string name="backup_parada_tentou_agora">Tentamos agora e ainda não deu certo.</string>
+    <string name="backup_parada_nao_desinstale">Não desinstale o app nem limpe os dados dele.</string>
+    <string name="backup_parada_suspenso">O registro automático, os lembretes e o backup automático ficam parados até isso se resolver. Anote seus horários para registrar depois.</string>
+    <string name="backup_parada_suporte">Se tentar de novo não resolver, envie o diagnóstico ao suporte.</string>
+    <string name="backup_parada_tentar_de_novo">Tentar de novo</string>
+    <string name="backup_parada_enviar_diagnostico">Enviar diagnóstico</string>
 </resources>
