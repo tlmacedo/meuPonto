@@ -9,7 +9,7 @@ banco novo e só então libera o app; um portão impede qualquer leitura enquant
 
 **Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 15), citada como
 "spec §n"; decisões como P1 a P41, medições como M1 a M12, suposições como S1 a S28 (S16
-retirada), resíduos como R1 a R14.
+retirada), resíduos como R1 a R15.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
@@ -311,7 +311,8 @@ internal fun aplicarRestauracaoPendente(
   banco maior **ou menor** que a do app, ou `app` da lista diferente do instalado, mesmo com a mesma versão do banco (P11).
   Todos: `preparando/`, estado antigo idêntico.
 - [ ] Recusa ao renomear `pronto/` para `preparando/` é **Parada**, não abertura. Pasta de trabalho que não pode ser listada
-  também. `OutOfMemoryError` numa operação é Parada na mesma chamada.
+  também. `OutOfMemoryError` numa operação é Parada na mesma chamada. Ressalva (P41, spec §7.1): antes de identificar o estado e sem a pasta
+  de trabalho, o app abre, com o erro no log.
 - [ ] A partida sincroniza `restauracao_local/` antes de agir com `preparando/`, `pronto/`, `aplicando/` e `conferindo/`; em
   `aplicando/`, também as seis pastas das renomeações (spec §7.3). Recusa: Parada, nada movido. Vale também para
   `preparando/`, com as pastas oficiais intactas (P13). Em `aplicado/` a recusa não fecha o portão.
@@ -718,6 +719,8 @@ Branch `feat/c122-liga-restauracao`.
 
 ### Tarefa 5.1: repositório
 
+- [ ] Rever o R15 (spec §13): o preparo cancelado ou com falha apaga só `preparando/` e deixa `restauracao_local/` vazia, e com ela um erro passageiro na
+  partida vira Parada. Apontado na rodada 3 da revisão do PR 3; decidir aqui se e como tratar.
 - [ ] Inverter primeiro os testes de `RestauracaoLocalJanelaTest`: durante o preparo, o caminho oficial tem banco, o DAO
   responde e uma queda deixa tudo igual. Falham com o código atual.
 - [ ] Os outros três testes passam a fazer preparo, confirmação, aplicação e **só então** abrir o Room. Extrair um

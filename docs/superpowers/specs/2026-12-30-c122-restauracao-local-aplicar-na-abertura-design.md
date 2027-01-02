@@ -365,8 +365,8 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
   desta fase recebe o `base` e não pede o contexto da aplicação. O `Room.databaseBuilder` 2.7.0 não o pede (bytecode).
 - Todo `Throwable` é capturado, inclusive falta de memória. Sem estado ativo, o app abre; com estado ativo, vira Parada
   **na mesma partida**. No erro inesperado, "sem estado ativo" quer dizer **pasta de trabalho comprovadamente ausente** (P41): o código confere se `restauracao_local/`
-  existe. Se não existe, o app abre. Se existe, mesmo vazia, ou se não dá para saber (a consulta ou a montagem do caminho falhou, ou não se confirmou o desbloqueio do
-  aparelho), é Parada. Com o estado já identificado, é Parada sem nova consulta. `preparando/` não é estado ativo, mas a recusa em sincronizar o nome dele também é Parada (seção 7.3, P13).
+  existe. Se não existe, o app abre, e o erro fica registrado em `android.util.Log`, pelo tipo e sem a mensagem dele; falhar ao registrar não muda a decisão. Se existe, mesmo vazia (R15), ou se não dá para saber (a consulta ou a montagem do caminho falhou, ou não se confirmou o desbloqueio do
+  aparelho), é Parada; se foi a consulta que falhou, o detalhe traz as duas causas. Com o estado já identificado, é Parada sem nova consulta. `preparando/` não é estado ativo, mas a recusa em sincronizar o nome dele também é Parada (seção 7.3, P13).
 - Pasta de trabalho que existe mas não pode ser listada fecha o portão: "não dá para ver" não é "não existe".
 - Sem pasta de trabalho, o custo é uma consulta ao disco.
 
@@ -1312,6 +1312,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida, e a de uma tarefa cuja partida fez `UPDATE` também, sem tela e na instalação nova; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, as cinco periódicas só são reparadas na primeira abertura de tela de cada processo, 10 s depois (P18, seção 8.6; medição curta na 15.2). Sobra: a tarefa fica parada até essa abertura, e quem só usa widget ou relógio não a dispara; processo que morre antes dos 10 s não repara, e processo que vive muito não repara de novo; um trabalho entregue perto do fim da espera pode colidir e causar a própria perda, que se espera durar até a primeira abertura do processo seguinte. **Essa colisão não foi reproduzida** em 40 tentativas, e a frequência de perda dela não foi medida, nem o reparo (P22; etapa i, 15.2). O que há é de outros cenários: na instalação nova, **sem espera**, 5 perdas, reparadas em 5 de 5 na abertura seguinte, sempre antes do prazo e 1 delas com empurrão (API 36); e, com a espera e o prazo já vencido, perdas produzidas pelo roteiro, reparadas em 10 de 10 por API. **Também não são reparados:** fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual. Backups automáticos e consulta de chamados seguem como hoje até a C-137 (P19). A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
 | R13 | Nome de uma entrada do ZIP alterado depois de o backup ser gerado | Não é percebido: o CRC cobre só o conteúdo, e o nome não é comparado com o índice central. A foto sai com outro nome ou é ignorada. Conferir exigiria ler o índice inteiro |
 | R14 | Processo que nasce antes do primeiro desbloqueio e continua vivo depois dele (P39, seção 7.1). **Risco não reproduzido**, nem provado nem descartado | O portão fica fechado nesse processo, e `ReagendarLembretesReceiver` retorna sem rearmar os lembretes (leitura de código). Uma partida com o portão aberto os rearma (seção 8). A correção preventiva sugerida pela revisão, encerrar o processo ao detectar o desbloqueio, **não foi adotada nem decidida** |
+| R15 | Pasta `restauracao_local/` **vazia**, que sobra de um preparo cancelado ou com falha: `PreparoRestauracao.encerrar` apaga só `preparando/`. Só existe a partir do PR 5, que liga o preparo | A partida normal trata a pasta vazia como nada a fazer, mas num erro inesperado ela conta como existente (7.1), e um erro passageiro vira Parada sem haver restauração. A partida seguinte tenta de novo. **A rever no PR 5**; nada muda agora |
 
 ## 14. Telas e textos
 
@@ -1812,6 +1813,9 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - Pastas: `novo/` (sim, não) × oficial (ausente, confere, não confere) × `antigo/` (sim, não), para cada pasta, com a linha
   "recriada" só em `datastore`. Item trocado com o anterior por trocar: Parada.
 - Decisão pelo nome: as 32 combinações dos cinco nomes, nome desconhecido, e `antigo/` com conteúdo onde não pode.
+- Erro inesperado antes de identificar o estado (P41): sem a pasta de trabalho, o app abre e o erro fica no log, sem a mensagem dele; uma falha ao registrar não muda a decisão. Pasta
+  vazia ou com pacote: Parada. Consulta ou montagem do caminho que falha: Parada, com as duas causas no detalhe. Um **arquivo comum no lugar do pai** da pasta, caso em que o sistema não
+  confirma nem que ela existe nem que não existe: Parada. Este último separa "comprovadamente ausente" de "não existe".
 - Queda simulada **antes e depois de cada operação de arquivo**, no preparo, na aplicação, na conferência e na limpeza,
   seguida de nova abertura. O resultado é o estado antigo inteiro ou o novo inteiro, por hash.
 - Recusa injetada em cada operação, inclusive em cada sincronização: falha explícita; depois, sem a recusa, a abertura
@@ -2004,6 +2008,15 @@ iniciou o processo. O dono trocou a regra (P18, seção 2), e a seção 28 diz o
 | O relógio mostra zeros com o portão fechado | P37: `--:--` no PR 3; a cor fica para a C-152 (8.3) |
 | O portão pode fechar sem restauração, e a tela de parada só chega no PR 4 | P38: nada é publicado entre os dois PRs (8.3). Depois, P41: o erro inesperado sem a pasta de trabalho deixou de fechar o portão (7.1) |
 | Processo nascido antes do desbloqueio pode deixar os lembretes sem rearmar | P39: não reproduzido no emulador; R14, sem mudança de código (7.1, 13) |
+
+**Nota de 01/01/2027, rodada 3 da revisão do código do PR 3.** São ajustes de revisão, sem decisão nova do dono, e a spec continua na revisão 15:
+
+| Apontamento | Como foi resolvido |
+| --- | --- |
+| O app abria apesar do erro inesperado sem deixar registro dele | O erro vai para o log do sistema; se a consulta da pasta também falhar, o detalhe da Parada traz as duas causas (7.1) |
+| Nenhum teste separava "comprovadamente ausente" de "não existe" | Teste com um arquivo comum no lugar do pai da pasta (17) |
+| O caminho da pasta de trabalho era montado em três lugares | Uma função só, que apenas monta o caminho; sem mudança de comportamento |
+| Pasta de trabalho vazia, sobra de um preparo, faz um erro passageiro virar Parada | R15, a rever no PR 5; sem mudança de comportamento (13) |
 
 ## 21. O que a revisão 3 cortou e por quê
 
