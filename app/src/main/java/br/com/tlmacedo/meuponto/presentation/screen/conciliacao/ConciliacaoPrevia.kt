@@ -30,6 +30,7 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.components.theme.JanelaEncolheComTeclado
 
 /** Texto de uma linha de movimento: "Restituído · Diurna · 01h 48min". */
 @Composable
@@ -168,7 +169,10 @@ internal fun DialogoReverter(
     AlertDialog(
         onDismissRequest = onCancelar,
         title = { Text(stringResource(R.string.conc_reverter_titulo)) },
-        text = { CorpoDialogoReverter(movimento, onConfirmar, onCancelar) },
+        text = {
+            JanelaEncolheComTeclado()
+            CorpoDialogoReverter(movimento, onConfirmar, onCancelar)
+        },
         // Os botões ficam dentro do corpo (assim o teste cobre a regra "sem justificativa, sem confirmar").
         confirmButton = {}
     )
