@@ -124,9 +124,10 @@
     <string name="comp_salvar">Salvar</string>
 
     <!-- ExcluirPontoDialog.kt -->
-    <string name="comp_mover_para_a_lixeira">Mover para a Lixeira</string>
+    <string name="comp_mover_para_a_lixeira_pergunta">Mover para a Lixeira?</string>
     <string name="comp_voce_pode_restaurar_este_registro_pela">Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.</string>
     <string name="comp_motivo_da_exclusao">Motivo da exclusão</string>
+    <string name="comp_motivo_exclusao_ajuda">Obrigatório, mínimo de 5 caracteres</string>
     <string name="comp_mover">Mover</string>
 
     <!-- FeriadoBanner.kt -->
@@ -168,8 +169,13 @@
     <string name="comp_ver_observacao">Ver observação</string>
 
     <!-- LocalizacaoModal.kt -->
-    <string name="comp_localizacao">Localização - %1$s</string>
-    <string name="comp_coordenadas">Coordenadas</string>
+    <string name="comp_localizacao_da_entrada">Localização da entrada</string>
+    <string name="comp_localizacao_da_saida">Localização da saída</string>
+    <string name="comp_endereco">Endereço</string>
+    <string name="comp_rotulo_latitude">Latitude</string>
+    <string name="comp_rotulo_longitude">Longitude</string>
+    <!-- Nome do marcador dentro do aplicativo de mapas. -->
+    <string name="comp_rotulo_no_mapa">Ponto</string>
     <string name="comp_abrir_no_google_maps">Abrir no Google Maps</string>
     <string name="comp_localizacao_nao_disponivel">Localização não disponível</string>
     <string name="comp_este_registro_nao_possui_dados_de">Este registro não possui dados de localização.</string>
@@ -445,8 +451,4 @@
     <string name="comp_campo_selecionar_periodo">Selecionar período</string>
     <string name="comp_campo_selecione">Selecione</string>
     <string name="comp_campo_abrir_opcoes">Abrir opções</string>
-
-    <!-- LocalizacaoModal.kt -->
-    <string name="comp_latitude">Lat: %1$s</string>
-    <string name="comp_longitude">Lng: %1$s</string>
 </resources>

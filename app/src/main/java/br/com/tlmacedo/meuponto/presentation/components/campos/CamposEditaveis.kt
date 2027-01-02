@@ -35,17 +35,25 @@ import androidx.compose.ui.res.stringResource
 private fun estiloDoValor(alinhamento: TextAlign): TextStyle =
     MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = alinhamento)
 
-/** Decoração do campo de digitação: mostra a [dica] quando vazio e alinha o valor conforme o tipo. */
+/**
+ * Decoração do campo de digitação: mostra a [dica] quando vazio e alinha o valor conforme o tipo. [noTopo] põe a dica
+ * na primeira linha, onde o texto começa, quando o campo vazio já tem mais de uma linha.
+ */
 @Composable
 private fun DecoracaoDoValor(
     vazio: Boolean,
     dica: String?,
     alinhamento: TextAlign,
     campo: @Composable () -> Unit,
+    noTopo: Boolean = false,
 ) {
     Box(
         modifier = Modifier.fillMaxWidth(),
-        contentAlignment = if (alinhamento == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = when {
+            noTopo -> Alignment.TopStart
+            alinhamento == TextAlign.End -> Alignment.CenterEnd
+            else -> Alignment.CenterStart
+        },
     ) {
         if (vazio && dica != null) {
             Text(
@@ -63,6 +71,9 @@ private fun DecoracaoDoValor(
 /**
  * Campo de texto livre. Mostra o botão de limpar quando há conteúdo. Valor à esquerda.
  * [maxLinhas] > 1 deixa o texto quebrar linha (justificativas, nomes longos com fonte grande) em vez de cortar.
+ * [linhasMinimas] > 1 reserva essa altura já com o campo vazio, com o texto começando no topo, para convidar a uma
+ * resposta mais longa; acompanha a fonte do aparelho e, se passar de [maxLinhas], vale também como máximo. Com 1
+ * (padrão) o campo vazio tem a altura de uma linha; zero ou negativo vale como 1.
  */
 @Composable
 fun CampoTexto(
@@ -77,7 +88,10 @@ fun CampoTexto(
     valorAnterior: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     maxLinhas: Int = 1,
+    linhasMinimas: Int = 1,
 ) {
+    // O BasicTextField lança exceção com mínimo menor que 1.
+    val minimo = linhasMinimas.coerceAtLeast(1)
     var focado by remember { mutableStateOf(false) }
     MolduraCampo(
         rotulo = rotulo,
@@ -99,13 +113,15 @@ fun CampoTexto(
             value = valor,
             onValueChange = onValorChange,
             enabled = habilitado,
-            singleLine = maxLinhas == 1,
-            maxLines = maxLinhas,
+            singleLine = maxLinhas == 1 && minimo == 1,
+            minLines = minimo,
+            // O BasicTextField lança exceção se o mínimo passar do máximo.
+            maxLines = maxOf(maxLinhas, minimo),
             textStyle = estiloDoValor(TextAlign.Start),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = keyboardOptions,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focado = it.isFocused },
-            decorationBox = { campo -> DecoracaoDoValor(valor.isEmpty(), dica, TextAlign.Start, campo) },
+            decorationBox = { campo -> DecoracaoDoValor(valor.isEmpty(), dica, TextAlign.Start, campo, noTopo = minimo > 1) },
         )
     }
 }

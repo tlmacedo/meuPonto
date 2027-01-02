@@ -168,7 +168,7 @@ internal fun HomeDialogs(
     uiState.localizacaoModal?.let { modal ->
         LocalizacaoModal(
             ponto = modal.ponto,
-            tipoDescricao = stringResource(modal.tipoPonto.rotuloRes()),
+            tipoPonto = modal.tipoPonto,
             onDismiss = { onAction(HomeAction.FecharLocalizacaoModal) })
     }
 

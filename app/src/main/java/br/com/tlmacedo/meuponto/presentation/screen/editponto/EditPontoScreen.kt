@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,7 +53,8 @@ fun EditPontoScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var mostrarConfirmacaoExclusao by remember { mutableStateOf(false) }
+    // C-149: girar a tela não fecha a janela de excluir (o motivo digitado também é guardado, em ExclusaoModal).
+    var mostrarConfirmacaoExclusao by rememberSaveable { mutableStateOf(false) }
 
     // Navega de volta quando o ponto for salvo ou excluído com sucesso
     LaunchedEffect(uiState.isSalvo) {
