@@ -40,6 +40,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -241,6 +242,21 @@ class ConclusaoDaRestauracaoTest {
         assertThat(ordem).containsAtLeastElementsIn(ENFILEIRADAS)
         conclusao.entendi()
         assertThat(pastas.trabalho.exists()).isFalse()
+    }
+
+    /** O diálogo não se dispensa: o que quer que um passo lance, ele fecha, e o app não cai. */
+    @Test
+    fun `passo cancelado por dentro ou com erro grave nao prende o aviso`() {
+        for (erro in listOf(CancellationException("de teste"), OutOfMemoryError("de teste"))) {
+            aplicado()
+            coEvery { globais.limparReferenciasBackup() } throws erro
+            val conclusao = partida(ResultadoDaPartida.Aplicada)
+            if (erro is CancellationException) assertThat(ordem).containsAtLeastElementsIn(listOf(MIGRAR) + ENFILEIRADAS)
+            conclusao.entendi()
+            assertWithMessage("$erro").that(conclusao.aviso.value).isNull()
+            assertWithMessage("$erro").that(pastas.lista(APLICADO).exists()).isTrue()
+            pastas.trabalho.deleteRecursively()
+        }
     }
 
     @Test

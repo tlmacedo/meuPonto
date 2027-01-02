@@ -11,10 +11,11 @@ import br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler
 import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,11 +99,15 @@ class ConclusaoDaRestauracao internal constructor(
         val passos = passos ?: return
         if (atual.concluindo || !_aviso.compareAndSet(atual, atual.copy(concluindo = true))) return
         passos.escopo.launch {
-            tentar(textoTecnico("limpeza")) {
+            try {
                 // Só a pasta do estado encontrado.
                 if (passos.podeLimpar.await() && disco.apagarTudo(pastas.de(passos.estado))) removerSeVazia(pastas.trabalho)
+            } catch (e: Throwable) {
+                Timber.e(e, textoTecnico("Restauração local: limpeza não concluída"))
+            } finally {
+                // O diálogo não se dispensa: aconteça o que acontecer, ele fecha.
+                _aviso.value = null
             }
-            _aviso.value = null
         }
     }
 
@@ -167,9 +172,9 @@ class ConclusaoDaRestauracao internal constructor(
     private suspend fun tentar(passo: String, bloco: suspend () -> Unit): Boolean = try {
         bloco()
         true
-    } catch (e: CancellationException) {
-        throw e
     } catch (e: Exception) {
+        // Um cancelamento que veio de dentro do passo é falha dele; só o do próprio escopo interrompe.
+        currentCoroutineContext().ensureActive()
         Timber.e(e, textoTecnico("Restauração local, depois de aplicar: %s não concluído"), passo)
         false
     }

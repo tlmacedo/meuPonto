@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.restauracao.AvisoDaRestauracao
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -25,7 +26,8 @@ internal fun AvisoRestauracao(aviso: AvisoDaRestauracao, onEntendi: () -> Unit) 
             Text(
                 stringResource(
                     if (aviso.concluida) R.string.backup_aviso_restaurado_titulo else R.string.backup_aviso_nao_concluida_titulo
-                )
+                ),
+                fontWeight = FontWeight.Bold,
             )
         },
         text = {

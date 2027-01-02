@@ -196,7 +196,7 @@ class RestauracaoParadaActivityTest {
     private fun arquivosDoApp(): Set<String> =
         // Os do Firebase são da inicialização dele, que o teste imita: no aparelho há em toda partida, com ou sem tela.
         File(app.applicationInfo.dataDir).walkTopDown()
-            .filterNot { it.path.substringAfter("dataDir").contains("firebase", ignoreCase = true) }
+            .filterNot { "FirebaseHeartBeat" in it.path || ".com.google.firebase.crashlytics" in it.path }
             .map { it.path }.toSet()
 
     @Test
