@@ -218,6 +218,10 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
 
         fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "duplicado"))
 
+        // C-138: o caso de uso grava este motivo na auditoria; tem de ser o que veio da janela.
+        coVerify(exactly = 1) {
+            fixture.excluirPontoUseCase(ExcluirPontoUseCase.Parametros(pontoId = 7, motivo = "duplicado"))
+        }
         assertNull(fixture.estado.exclusaoModal)
         assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto movido para a Lixeira")))
     }

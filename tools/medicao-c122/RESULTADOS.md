@@ -83,7 +83,7 @@
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
-| P18 curta | Nenhuma perda e nenhuma execução interrompida na regra nova, em todas as etapas. Sem a espera, na mesma bancada: 8 perdas em 20 (26) e 9 em 20 (36). | **Critério de parada não atingido.** O número de (i) vai ao dono antes do PR 3, com a ressalva de que a colisão quase não foi provocada. |
+| P18 curta | Nenhuma perda e nenhuma execução interrompida na regra nova, em todas as etapas. Sem a espera, na mesma bancada: 8 perdas em 20 (26) e 9 em 20 (36). | **Critério de parada não atingido.** O número de (i) foi levado ao dono em 01/01/2027: o PR 3 começa, e a colisão fica registrada como não reproduzida, com a frequência de perda não medida. |
 | P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | **Critério de parada atingido nas duas APIs: houve perda em (f). Volta ao dono antes do PR 3.** |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
@@ -672,7 +672,7 @@ Não houve perda em (b), nem em (f), nem em nenhuma outra etapa com a regra nova
 
 1. **(d) não teve caso.** Nenhuma perda apareceu, então nada foi reaberto. O reparo em si foi medido em (g) e (h), com perda produzida pelo roteiro.
 2. **Na API 36, (b2) inteira e a conclusão de (h) são "com empurrão"**, permitido pela P21. O resto da 36 e toda a 26 são sem ajuste.
-3. **(i) quase não provocou a colisão que queria medir** (ver abaixo). O "0 em 20" dela não mostra que a colisão é inofensiva. Pela spec, o número vai ao dono antes do PR 3.
+3. **(i) quase não provocou a colisão que queria medir** (ver abaixo). O "0 em 20" dela não mostra que a colisão é inofensiva. Pela spec, o número vai ao dono antes do PR 3 (levado em 01/01/2027; ver "O que falta").
 
 ### Resultado por etapa
 
@@ -929,7 +929,7 @@ Sem impacto no desenho:
   3.732 µs e `Os.fsync` ok em 499 µs. **Roteiro corrigido em 31/12:** o `exec-out` devolvia o erro do `cat` como se fosse uma linha do
   arquivo. Em app recém-instalado, a coleta trazia 105 de 106 linhas; agora traz 106 de 106 (36: `...-223341` e `...-223413`; 26: `...-223433`).
 - **P18 revista:** critério de parada atingido em (f). O dono trocou a regra (revisão 11), e a medição curta a testou.
-- **P18 curta:** critério não atingido. Falta levar ao dono o número de (i), com a ressalva, antes do PR 3, e escrever o resultado na spec (§15.2, §16, §8.6, R12 e §18).
+- **P18 curta:** critério não atingido. O número de (i), com a ressalva, foi levado ao dono em 01/01/2027: o PR 3 começa, e a colisão fica registrada como não reproduzida, com a frequência de perda não medida. O resultado está na spec, revisão 13 (§15.2, §16, §8.6, R12 e §18).
 - **M7:** quem grava em `files/datastore`, no app real.
 - **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).
