@@ -1,10 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.bloqueio
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -28,10 +25,7 @@ fun AvisosDePrivacidade(
         ThemedAlertDialog(
             onDismissRequest = {},
             text = {
-                Text(
-                    stringResource(R.string.privacidade_aviso_desligado_texto),
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
+                Text(stringResource(R.string.privacidade_aviso_desligado_texto))
             },
             confirmButton = {
                 BotaoTexto(texto = stringResource(R.string.privacidade_aviso_entendi), onClick = onEntendi)
@@ -42,10 +36,7 @@ fun AvisosDePrivacidade(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.privacidade_aviso_chaves_titulo)) },
             text = {
-                Text(
-                    stringResource(R.string.privacidade_aviso_chaves_texto),
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
+                Text(stringResource(R.string.privacidade_aviso_chaves_texto))
             },
             confirmButton = {
                 BotaoTexto(

@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,9 +67,7 @@ fun ImportacaoConfirmacaoDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ImportacaoConfirmacaoCorpo(previa, avisoDivergenciaNome)
-            }
+            ImportacaoConfirmacaoCorpo(previa, avisoDivergenciaNome)
         },
         confirmButton = {
             BotaoPrincipal(texto = stringResource(R.string.chamado_aplicar_resposta), onClick = onConfirmar)
@@ -307,15 +303,13 @@ fun ExportacaoRespostaDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ExportacaoRespostaCorpo(
-                    descricao = descricao,
-                    onDescricaoChange = { descricao = it },
-                    anexos = anexos,
-                    onAdicionarAnexos = onAdicionarAnexos,
-                    onRemoverAnexo = onRemoverAnexo
-                )
-            }
+            ExportacaoRespostaCorpo(
+                descricao = descricao,
+                onDescricaoChange = { descricao = it },
+                anexos = anexos,
+                onAdicionarAnexos = onAdicionarAnexos,
+                onRemoverAnexo = onRemoverAnexo
+            )
         },
         confirmButton = {
             BotaoPrincipal(

@@ -1,8 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.restauracao
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,13 +29,11 @@ internal fun AvisoRestauracao(aviso: AvisoDaRestauracao, onEntendi: () -> Unit) 
             )
         },
         text = {
-            // Rola para o botão nunca sair da tela com fonte grande.
             Text(
                 text = stringResource(
                     if (aviso.concluida) R.string.backup_aviso_restaurado_texto else R.string.backup_aviso_nao_concluida_texto
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.verticalScroll(rememberScrollState()),
             )
         },
         confirmButton = {

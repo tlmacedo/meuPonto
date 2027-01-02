@@ -114,6 +114,7 @@ internal fun DialogosDaAusencia(uiState: AusenciaFormUiState, onAction: (Ausenci
         if (uiState.showImagemFullScreen) {
             ThemedAlertDialog(
                 onDismissRequest = { onAction(AusenciaFormAction.FecharImagemFullScreen) },
+                corpoRola = false, // a foto se ajusta à altura da janela
                 title = { Text(stringResource(R.string.ausencia_comprovante)) },
                 text = {
                     AsyncImage(

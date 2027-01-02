@@ -102,6 +102,7 @@ internal fun ResumoPeriodoConfigDialog(
     val isPersonalizado = presetSelecionado == null
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
+        corpoRola = false, // a LazyColumn do corpo rola e arrasta para ordenar
         title = { Text(stringResource(R.string.historico_personalizar_resumo_periodo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

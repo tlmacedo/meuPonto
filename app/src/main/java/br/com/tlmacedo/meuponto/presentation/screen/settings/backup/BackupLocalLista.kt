@@ -39,6 +39,7 @@ internal fun BackupsLocaisModal(
 ) {
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
+        corpoRola = false, // o corpo tem uma LazyColumn
         icon = {
             Icon(
                 IconesApp.Dados,

@@ -1793,7 +1793,7 @@ private fun CopiarHorarioOnboardingDialog(
     val diasSelecionados = remember { mutableStateListOf<DiaSemana>() }
 
     ThemedAlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = onDismiss, corpoRola = false, // rola sozinho, com teto de 420dp
         title = { Text("Copiar ${diaOrigem.nomeNoIdioma()}") },
         text = {
             Column(

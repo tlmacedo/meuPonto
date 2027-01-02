@@ -43,6 +43,7 @@ fun EmpregoSelectorDialog(
 ) {
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
+        corpoRola = false, // o corpo é uma LazyColumn
         title = { Text(stringResource(R.string.config_selecionar_emprego_titulo)) },
         text = {
             if (empregos.isEmpty()) {

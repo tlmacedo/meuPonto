@@ -248,6 +248,7 @@ internal fun BackupLocalDetalhesDialog(
 
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
+        corpoRola = false, // o corpo é uma LazyColumn
         icon = {
             Icon(
                 IconesApp.Dados,

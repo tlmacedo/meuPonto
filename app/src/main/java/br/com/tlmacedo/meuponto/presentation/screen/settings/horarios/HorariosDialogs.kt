@@ -302,6 +302,7 @@ fun CopiarHorarioDialog(
 
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
+        corpoRola = false, // o corpo rola sozinho, com teto de 420dp
         title = { Text(stringResource(R.string.config_copiar, stringResource(diaOrigem.rotuloRes()))) },
         text = {
             Column(

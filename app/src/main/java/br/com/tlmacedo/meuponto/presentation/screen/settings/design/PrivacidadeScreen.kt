@@ -301,11 +301,7 @@ internal fun DialogoExclusaoConta(
             )
         },
         text = {
-            // Rolagem: com fonte grande o conteúdo não cabe no diálogo.
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = stringResource(R.string.config_esta_acao_e_permanente_todos_os),
                     style = MaterialTheme.typography.bodyMedium
@@ -380,10 +376,7 @@ internal fun DialogoAvisoExclusao(aviso: ResultadoExclusaoConta, onEntendi: () -
         onDismissRequest = {},
         title = { Text(stringResource(R.string.config_dados_apagados_deste_aparelho)) },
         text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (aviso.contaOnlinePendente) {
                     Text(stringResource(R.string.config_aviso_conta_online_pendente))
                 }
