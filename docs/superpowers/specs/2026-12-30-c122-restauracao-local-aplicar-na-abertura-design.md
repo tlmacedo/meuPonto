@@ -1,13 +1,13 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 14 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
+Data: 2026-12-30, revisão 15 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. A **medição curta** da
-P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde: não há pergunta aberta (seção 19).
+P18 foi feita em 01/01/2027 e não atingiu o critério de parada (seção 15.2); o dono decidiu começar o PR 3. A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde. Não há pergunta esperando resposta; uma correção preventiva segue sem decisão (P39 e R14, seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
 (seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
-A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). M1, M2 e M4 foram medidas no
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. A 13 registra a medição curta e essa decisão (seção 31). A 14 registra a P36, sobre a T1 com fonte 2,0× (seção 32). A 15 registra as P37 a P39, da revisão do PR 3, e a conferência das cinco periódicas no app real (seção 33). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -16,7 +16,7 @@ alternativas está em `2026-12-30-c122-revisao-de-desenho.md`, hoje só na branc
 
 Caminhos de código são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`. O desenho foi conferido por
 leitura; nada dele tinha sido compilado nem testado quando foi escrito. As medições usaram um app à parte, em emulador e no aparelho do dono (seção 15). O que não foi
-verificado está marcado **SUPOSIÇÃO** e listado na seção 16. Linhas de código citadas pela revisão 12 valem para a `master` em `2483f4da`.
+verificado está marcado **SUPOSIÇÃO** e listado na seção 16. Linhas de código citadas pela revisão 12 valem para a `master` em `2483f4da`. As citadas pela revisão 15 valem para a branch do PR 3 em `e1e807e2`; as do relógio trazem o caminho desde `wear/`.
 
 **Vocabulário.** *Restauração local*: a da lista de backups do aparelho, a de um arquivo escolhido ("Importar") e a do
 primeiro uso. *Estado antigo*: banco e pastas de antes. *Pacote*: o backup extraído e conferido. *Itens*: o banco e as
@@ -37,7 +37,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 ## 2. Decisões do dono
 
 As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
-desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas.
+desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. A P36 é do mesmo dia, à noite. Todas pela ferramenta de perguntas. As P37 a P39 são de 01/01/2027, da revisão do PR 3.
 
 | # | Decisão |
 | --- | --- |
@@ -87,6 +87,9 @@ desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem
 | P34 | Falhas do preparo: **só a mensagem**, sem o prefixo "Erro ao importar pacote completo: " |
 | P35 | T2 e T3: **mostrar "Concluindo…"** no botão depois do "Entendi" |
 | P36 | T1 depois de uma nova tentativa que falhou, com fonte 2,0×: **"Aceitar que role"**. O aviso de não desinstalar pode precisar de rolagem nesse caso (seção 14) |
+| P37 | Relógio com o portão fechado, duas respostas em 01/01/2027. Primeira: **"Telefone manda traços nesses campos"**. Segunda, depois de a implementação mostrar que o relógio pintaria os traços de vermelho: **"Mandar "--:--" agora e corrigir a cor depois"**. A cor é a **C-152** (seção 8.3) |
+| P38 | 01/01/2027, sobre a publicação entre o PR 3 e o PR 4: **"Mesclar o PR 3 e não publicar até o PR 4"** (seção 8.3) |
+| P39 | 01/01/2027, sobre o processo que nasce antes do desbloqueio: **"Reproduzir no emulador antes de decidir"**. Resultado: **não reproduzido** (seção 7.1, R14). A correção preventiva sugerida pela revisão não foi adotada nem decidida |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -366,7 +369,19 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
 **Aparelho reiniciado e ainda não desbloqueado.** `FirebaseMessagingService` e `FirebaseInitProvider` podem iniciar o
 processo antes do primeiro desbloqueio, quando os arquivos do app não estão acessíveis. Se `UserManager.isUserUnlocked` for
 falso, o portão fecha com o motivo `AGUARDANDO_DESBLOQUEIO`, sem notificar; a primeira tela aberta reinicia o processo.
-SUPOSIÇÃO: na prática o app não recebe esse tipo de mensagem.
+SUPOSIÇÃO (S12): na prática o processo não nasce antes do desbloqueio.
+
+*O que a revisão do PR 3 levantou (hipótese, leitura de código).* Se o processo nascer assim, por um componente `directBootAware` de biblioteca, o portão fica
+fechado nele. Se o `BOOT_COMPLETED` chegar depois do desbloqueio **no mesmo processo**, `ReagendarLembretesReceiver` retorna sem rearmar os lembretes.
+
+*O que foi observado (emulador, API 36, 01/01/2027, P39): não reproduzido.*
+
+- Com PIN e o aparelho reiniciado e bloqueado, o processo não nasceu sozinho, conferido cerca de 1 min depois.
+- Nenhuma tentativa pelo shell o criou: broadcasts, serviços não exportados, providers e `run-as`. **Não foram tentados** root nem push real de FCM.
+- Depois do desbloqueio, o `BOOT_COMPLETED` criou um processo **novo**, com o portão aberto, e o app abriu sem queda.
+- O emulador da API 26 usa criptografia de disco inteiro, sem direct boot: o caso não se aplica a ele.
+
+A hipótese não está provada nem descartada. Fica como risco não reproduzido (R14), sem mudança de código.
 
 ### 7.2 Decisão pelo nome da pasta
 
@@ -900,7 +915,7 @@ fotos, que o app recria ao usar. Por isso o processo parado não executa o códi
 | `GeofenceBroadcastReceiver` | Retorna **sem enfileirar** | Não tem injeção. Enfileirar gravaria o ponto na hora errada |
 | Receptores dos 8 widgets | Conferem em `onReceive`, antes de `super`, e retornam. O widget mantém o último desenho | `onReceive` cobre também `onDeleted` e mudança de tamanho, que gravam em `datastore` |
 | `WidgetRegistrarPontoActionCallback` | Não registra; abre a tela de parada | Confere antes de `EntryPointAccessors` |
-| `WearSyncListenerService` | Não registra; responde ao relógio "abra o app no celular", com `precisaAbrirApp = true` | Sem `@AndroidEntryPoint`; envia a resposta direto pelo cliente do relógio, sem o caso de uso, que lê o banco |
+| `WearSyncListenerService` | Não registra; responde ao relógio "abra o app no celular", com `precisaAbrirApp = true` e `--:--` nas horas trabalhadas e nos dois saldos (P37, abaixo) | Sem `@AndroidEntryPoint`; envia a resposta direto pelo cliente do relógio, sem o caso de uso, que lê o banco |
 | `MeuPontoFirebaseMessagingService` | Sem mudança: só mostra notificação | Não usa Hilt nem banco |
 | `MainActivity`, `WidgetConfigActivity`, `BloqueioActivity` | O Hilt injeta em `super.onCreate()`, sem como evitar; logo depois, abrem a tela de parada e terminam, sem usar o que foi injetado e sem criar ViewModel | O componente do Hilt é criado sob demanda e não depende de `Application.onCreate`. A barreira segura o banco |
 | `RestauracaoParadaActivity` | A própria tela | `ComponentActivity` sem Hilt |
@@ -910,6 +925,22 @@ fotos, que o app recria ao usar. Por isso o processo parado não executa o códi
 o topo da tarefa direto, sem passar pela `MainActivity`. As três usam a mesma verificação.
 
 Com o motivo `AGUARDANDO_DESBLOQUEIO` não há restauração parada: em vez da tela de parada, as três reiniciam o processo.
+
+**O que o relógio mostra (P37).** A revisão do PR 3 viu, por leitura, que só com o aviso de "abra o app" o relógio preenchia saldo do dia, banco e horas trabalhadas
+com zeros (`wear/src/main/java/br/com/tlmacedo/meuponto/wear/MainActivity.kt:112-118`; tile `MeuPontoTileService.kt:43,91,93`). No PR 3, `pedirParaAbrirOApp` envia:
+
+| Campo | Valor | O que o relógio mostra |
+| --- | --- | --- |
+| `trabalhado`, `saldo_dia`, `saldo_atual` | `--:--`, a constante `VALOR_SEM_DADO`, a mesma da limpeza de dados | `--:--`. Os dois saldos saem **em vermelho** |
+| `em_expediente` | Ausente | FORA, com o botão ENTRADA |
+
+O vermelho é do relógio: ele pinta assim todo saldo cujo texto começa com "-" (`MainActivity.kt:189,196`; tile `:93`), e não há cor neutra sem mexer no `:wear`. Fica assim até a
+**C-152** (`docs/superpowers/plans/plano-correcoes.md`), que exige versão nova do app do relógio.
+
+**Entre o PR 3 e o PR 4 nada é publicado (P38).** As duas revisões do PR 3 apontaram que o portão pode fechar **sem haver restauração**, em dois ramos de
+`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado (`AguardandoDesbloqueio`) e `catch (Throwable)` ou pasta ilegível. A tela de parada e o reinício só chegam no PR 4.
+Sem eles, a `MainActivity` seguiria, e o primeiro acesso ao banco lançaria `BancoBloqueadoException` (leitura de código, não executado). Por decisão do dono, o PR 3 é mesclado e **nenhuma
+versão vai para a loja a partir da master até o PR 4 ser mesclado**.
 
 Um retorno de login (Dropbox, OneDrive, Google) ou um arquivo aberto com o app parado se perde: a pessoa repete depois.
 
@@ -1003,7 +1034,7 @@ mínimo porque cada um responde a uma metade dela:
 - Na medição curta, já com a espera, a primeira execução terminou antes do pedido nas 40 voltas de (f): de 147 a 338 ms depois do `ON_START` na API 26 e de 175 a 481 ms na 36.
 - Nas perdas da primeira medição, o WorkManager recriou o trabalho e o apagou de 4 a 30 ms depois.
 - **Estes números não dão um limiar:** volta boa, interrompida e perda aparecem com intervalos parecidos. Só dizem que a espera tem de passar do fim da primeira execução.
-- **Por que não menos:** 10 s são cerca de 14 vezes o pior fim medido. As tarefas reais fazem trabalho de verdade, são cinco e a partida do app é mais lenta; nada disso foi medido.
+- **Por que não menos:** 10 s são cerca de 14 vezes o pior fim medido. As tarefas reais fazem trabalho de verdade, são cinco e a partida do app é mais lenta; no app real só se conferiu se há trabalho antes e depois do reparo (seção 15.2), não quando cada execução termina.
 - **Por que não mais:** se o processo morrer durante a espera, não há reparo nele. Cada segundo a mais aumenta essa chance.
 
 | Alternativa | Por que não |
@@ -1026,7 +1057,7 @@ mínimo porque cada um responde a uma metade dela:
 
 **Por que nesse ponto.** `ON_START` sai quando a primeira tela do app fica visível, e sem tela ele não existe. Lido no bytecode de
 `lifecycle-process` 2.9.4, a versão que o build resolve segundo o `RESULTADOS.md` (o catálogo declara 2.8.7). Confirmado na amostra do app de medição (S24);
-no app real, **não medido**.
+no app real, o reparo que ele dispara saiu uma vez por processo (seção 15.2); partida por alarme, mensagem ou widget, **não medida**.
 
 - **`MainActivity.onCreate` com `savedInstanceState` nulo não serve.** Com o processo morto pelo sistema, voltar pelos recentes cria um processo novo
   com estado salvo, e essa abertura ficaria sem reparo.
@@ -1068,7 +1099,7 @@ fica fora.
 | Medido, regra da revisão 10 | Sem `UPDATE` na partida sem tela, a perda não apareceu: 20 de 20 por API. O pedido pelo `ON_START` devolveu o trabalho: 6 de 6 (API 26) e 9 de 9 (API 36) |
 | Medido, motivo da revisão 11 | `UPDATE` logo depois do `KEEP`, na instalação nova: 3 perdas em 10 (API 26) e 2 em 13 (API 36), mais 6 execuções interrompidas com trabalho em cada. As 5 perdas foram reparadas na abertura seguinte, feita antes do prazo |
 | Medido, regra da revisão 11 (medição curta) | Com a espera, por API: a instalação nova não perdeu a tarefa em 20 voltas, nem houve interrompida com trabalho; a entrega perto da abertura também não a perdeu; o reparo saiu uma vez por processo, 10 de 10; a perda produzida pelo roteiro, com o prazo já vencido, foi reparada, 10 de 10. Tarefa vazia e única por cópia; (b2) na API 36, só com empurrão (seção 15.2) |
-| Esperado, conferido no PR 3 | O mesmo para cada uma das cinco: depois de abrir o app de verdade no emulador, todas têm trabalho no agendador do sistema |
+| Conferido no PR 3, app real | Instalação nova no emulador: aos 30 s da abertura, as cinco tinham trabalho no agendador do sistema, 5 de 5 voltas por API. **Antes do reparo faltava trabalho** em parte delas, e não se observou se voltaria sem ele (seção 15.2) |
 | Esperado, conferido no PR 4 | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
 | Resíduo | **A corrida não some; espera-se que fique mais rara, e isso não foi medido.** Com a espera, ela passa para cerca de 10 s depois da abertura: a etapa i da medição curta tentou provocá-la e **não a reproduziu** em 40 tentativas; a frequência de perda não foi medida (P22). Sem a espera, com a tela aberta perto da entrega, (b1) e (b2) somadas, houve 0 perdas em 35 voltas na API 26, com 4 interrupções com trabalho, e 0 em 20 na 36. **Das 20 da API 36, as 10 de (b2) só saíram com empurrão**; sem ele, são 0 em 10, só de (b1) |
 | Resíduo | Tarefa que perde o trabalho fica parada **até a primeira abertura de tela de um processo novo**, e essa abertura precisa durar mais que a espera. Quem só usa widget, relógio ou notificação sem abrir a tela não dispara o reparo |
@@ -1142,7 +1173,7 @@ terminou bem. Depois de um reparo único, uma perda nova ficaria sem conserto. O
 `failure` na Parada. Em 01/01/2027, com as medições, trocou "em toda partida" por "só quando a pessoa abre o app", que a revisão 10 aplicou a cada vez que o app vem para a frente, e, à tarde, por uma vez por processo: menos pedidos,
 menos chances de colidir.
 
-**Onde entra no código.** O reparo das cinco periódicas, no PR 3. As duas filas avulsas, no PR 4, passo 4.
+**Onde entra no código.** O reparo das cinco periódicas, no PR 3. As duas filas avulsas, no PR 4, passo 4. Entre os dois nada é publicado (P38, seção 8.3).
 
 ## 9. Reinício
 
@@ -1275,6 +1306,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
 | R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida, e a de uma tarefa cuja partida fez `UPDATE` também, sem tela e na instalação nova; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, as cinco periódicas só são reparadas na primeira abertura de tela de cada processo, 10 s depois (P18, seção 8.6; medição curta na 15.2). Sobra: a tarefa fica parada até essa abertura, e quem só usa widget ou relógio não a dispara; processo que morre antes dos 10 s não repara, e processo que vive muito não repara de novo; um trabalho entregue perto do fim da espera pode colidir e causar a própria perda, que se espera durar até a primeira abertura do processo seguinte. **Essa colisão não foi reproduzida** em 40 tentativas, e a frequência de perda dela não foi medida, nem o reparo (P22; etapa i, 15.2). O que há é de outros cenários: na instalação nova, **sem espera**, 5 perdas, reparadas em 5 de 5 na abertura seguinte, sempre antes do prazo e 1 delas com empurrão (API 36); e, com a espera e o prazo já vencido, perdas produzidas pelo roteiro, reparadas em 10 de 10 por API. **Também não são reparados:** fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual. Backups automáticos e consulta de chamados seguem como hoje até a C-137 (P19). A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
 | R13 | Nome de uma entrada do ZIP alterado depois de o backup ser gerado | Não é percebido: o CRC cobre só o conteúdo, e o nome não é comparado com o índice central. A foto sai com outro nome ou é ignorada. Conferir exigiria ler o índice inteiro |
+| R14 | Processo que nasce antes do primeiro desbloqueio e continua vivo depois dele (P39, seção 7.1). **Risco não reproduzido**, nem provado nem descartado | O portão fica fechado nesse processo, e `ReagendarLembretesReceiver` retorna sem rearmar os lembretes (leitura de código). Uma partida com o portão aberto os rearma (seção 8). A correção preventiva sugerida pela revisão, encerrar o processo ao detectar o desbloqueio, **não foi adotada nem decidida** |
 
 ## 14. Telas e textos
 
@@ -1648,6 +1680,26 @@ atingido em nenhuma das duas APIs:** (f), (b), (e), (g) e (h) chegaram ao n, tod
   widget; aparelho físico.
 - **Zero em 20 não prova que a perda é impossível.** Os dois emuladores rodaram juntos no mesmo computador.
 
+**P18, conferência do PR 3 no app real (01/01/2027).** É outra coisa que a medição curta: aqui é o Meu Ponto, com as cinco periódicas de verdade juntas, e não uma tarefa vazia. APK do commit
+`1be7a909`, anterior à mudança do relógio (P37). Coletas do emulador só locais, em `.superpowers/coleta-c122-pr3-emulador-2027-01-01/`.
+
+| Emulador, instalação nova | API 26 | API 36 |
+| --- | --- | --- |
+| Voltas com trabalho nas cinco periódicas aos 30 s | 5 de 5 | 5 de 5 |
+| **Antes do reparo**, aos ~4 s: voltas em que faltava trabalho em alguma periódica `ENQUEUED` | **4 de 5**, uma ou duas periódicas | **1 de 4** voltas legíveis, três periódicas |
+| Mais 5 voltas, com retrato logo antes do reparo | Faltava nas 5; aos ~25 s, 5 de 5 com as cinco | Não feitas |
+| Da tela (`Displayed`) à rajada do reparo | 8,5 a 9,3 s | 8,1 a 9,4 s |
+
+- **Uma vez por processo:** a `generation` do WorkManager vai de 0 para 1; sair e voltar não repete; um processo novo leva a 2. Nenhum `FATAL EXCEPTION`.
+- `Displayed` vem depois do `ON_START`, de onde a espera de 10 s é contada.
+- **Faltaram** `trash_cleanup_worker`, `widget_update_periodic` e, na API 36, `sincronizar_mensagens_notificacao`. **Não foi observado se voltariam sem o reparo.**
+
+**Aparelho do dono**, instalação por cima, com backup antes e restauração com hashes iguais depois: o app abriu normal, com o portão aberto; as cinco periódicas ficaram `ENQUEUED`, com
+`generation` 1 e um trabalho no sistema cada; sair e voltar no mesmo processo não repetiu o reparo; nenhuma queda. **Não testados no aparelho**, em acompanhamento desde 01/01/2027: widget,
+lembrete com o app fechado, reinício e relógio.
+
+**Limites:** são 5 voltas por API (10 na 26) e uma instalação no aparelho. A execução de tarefa que depende de rede, processo congelado durante a espera e colisão no fim dela continuam não medidos.
+
 ### 15.3 O que os resultados acionam
 
 **Tempo da troca no aparelho (M4): uma volta passou de 5 s até a tela, e o dono decidiu seguir (P17).**
@@ -1715,7 +1767,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não tira tarefas do banco dele. O trabalho do sistema pode sumir, e enfileirar outra tarefa não o devolve (seção 8.2) | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
 | S10 | `ZipInputStream` não percebe corte entre entradas | Primeiro teste do PR 2 |
 | S11 | `exit(0)` sempre encerra o processo | M5 |
-| S12 | O processo quase nunca nasce antes do desbloqueio | Log no aparelho; o caso é tratado mesmo assim |
+| S12 | O processo quase nunca nasce antes do desbloqueio | **Continua suposição.** No emulador, API 36, não nasceu, com os limites da seção 7.1 (P39, R14). Log no aparelho; o caso é tratado mesmo assim |
 | S13 | Aplicação e conferência de até 5 s não causam ANR em partida por receptor. **Continua suposição**: emulador e aparelho só mediram o tempo, e no aparelho uma volta com migração chegou a 5.099 ms até a tela (P17). Até a revisão 3 o texto dizia 2 s; no emulador, a troca fria passou disso | M4 e M11; um lembrete real no PR 5 |
 | S14 | O Room abre em `attachBaseContext`, com `getApplicationContext()` nulo | M11 (no bytecode do construtor do banco não há uso; a abertura completa não foi lida) |
 | S15 | A abertura conservadora da seção 7.4, com o embrulho **e sem a opção de rebaixamento**, basta para o Room não apagar nem esvaziar banco danificado ou de versão maior | Medido no emulador com o embrulho completo, 20 casos, API 36 e 26, inclusive dano que só o `quick_check` percebe e `onCreate` que lança. Versão 99: 3 voltas por caso, nas duas; o embrulho sozinho não basta. Os testes do PR 1 repetem no código do app |
@@ -1725,11 +1777,11 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S19 | No preparo, `databases/meuponto.db` sempre existe, inclusive no primeiro uso (lido, não executado). Se não existir, a restauração é recusada | Robolectric no PR 2; primeiro uso real no PR 5 |
 | S20 | Repetir as ações da lista não muda dados nem dispara mais que um backup a mais (lido no código) | Teste no PR 4 |
 | S21 | O que o desenho espera de "o sistema respeita a gravação forçada" (seção 4), escrito por extenso: sincronização **aceita** grava o conteúdo atual da pasta, inclusive uma renomeação cuja sincronização anterior foi recusada; e a renomeação entre duas pastas, numa queda de energia, volta inteira ou não volta | Não é suposição à parte: é a própria confiança do modelo de falhas. Não dá para provar em aparelho. O sistema que não a cumpre é o R2 |
-| S22 | Enfileirar com `UPDATE` (periódica) ou `REPLACE` (avulsa) recria o trabalho de uma tarefa perdida | **Confirmada na amostra:** 6 de 6 por política e por API, com o pedido em `Application.onCreate` (seção 15.2). Pelo `ON_START`, também: 6 de 6 (API 26) e 9 de 9 (API 36). Segue suposição para cada tarefa do app (conferências do PR 3 e do PR 4) |
+| S22 | Enfileirar com `UPDATE` (periódica) ou `REPLACE` (avulsa) recria o trabalho de uma tarefa perdida | **Confirmada na amostra:** 6 de 6 por política e por API, com o pedido em `Application.onCreate` (seção 15.2). Pelo `ON_START`, também: 6 de 6 (API 26) e 9 de 9 (API 36). No app real, depois do reparo as cinco periódicas tinham trabalho, 5 de 5 voltas por API (seção 15.2), sem controle que mostrasse se voltariam sozinhas. Para as filas avulsas, segue suposição (conferência do PR 4) |
 | S23 | `UPDATE` em toda partida não adia nem impede uma periódica, inclusive quando o processo nasce pelo trabalho dela | **Refutada na segunda parte:** na partida pelo próprio trabalho, a tarefa em espera se perdeu em 2 de 10 (API 26) e 2 de 9 (API 36). A regra mudou por isso (P18). Que o prazo não muda se confirmou no que foi medido. Sem `UPDATE` na partida sem tela, com o `KEEP` de hoje, essa perda não apareceu em 20 de 20 por API (segunda medição, etapa a) |
-| S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). Partida por alarme, receptor, mensagem ou widget e o app real: testes e conferência do PR 3 |
+| S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). No app real, o reparo saiu uma vez por processo e não repetiu ao sair e voltar (seção 15.2). Partida por alarme, receptor, mensagem ou widget: testes do PR 3 |
 | S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido, confirmado na amostra só para perda produzida pelo roteiro: 10 de 10 por API (medição curta, etapa g). A perda por colisão no fim da espera não apareceu, e o reparo dela não foi medido (etapas i e d) |
-| S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | **Confirmada só na amostra** da medição curta, etapa f: 20 de 20 por API, nenhuma interrompida, com a tarefa vazia e única por cópia (seção 15.2). Não cobre a entrega que cai perto do fim da espera: colisão não reproduzida na etapa i. O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais: conferência do PR 3 |
+| S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | **Confirmada só na amostra** da medição curta, etapa f: 20 de 20 por API, nenhuma interrompida, com a tarefa vazia e única por cópia (seção 15.2). Não cobre a entrega que cai perto do fim da espera: colisão não reproduzida na etapa i. O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais, a conferência do PR 3 viu as cinco com trabalho depois do reparo, 5 de 5 voltas por API (seção 15.2); não mediu quando a primeira execução de cada uma termina |
 | S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | Emulador, no PR 4, inclusive giro de tela e volta pelos recentes. Se falhar, a tela fica sem a frase e a P26 volta ao dono antes do merge do PR 4 |
 | S28 | A frase da nova tentativa é anunciada pelo leitor de tela mesmo nascendo com a T1 (seção 14) | TalkBack, no PR 4. Se falhar, a frase entra depois do primeiro desenho |
 
@@ -1743,7 +1795,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
   não voltam (seção 8.2). S11: só na API 36. S22: confirmada na amostra. S23: refutada na partida pelo próprio trabalho. S24: confirmada na amostra.
   S25: confirmada na amostra; com o prazo já vencido, só para perda produzida pelo roteiro. S26: confirmada só na amostra, com a tarefa vazia.
 - S15 e S17: não derrubadas em nenhuma das duas.
-- S5, S10, S12, S13, S18, S19 e S20 continuam como estavam. A S21 não é medível.
+- S5, S10, S13, S18, S19 e S20 continuam como estavam. A S12 continua suposição, depois da tentativa no emulador (P39). A S21 não é medível.
 
 ## 17. Testes
 
@@ -1823,14 +1875,14 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     trocadas na partida que encontrou `restauracao_local/` (passo 4 da seção 7.6); Parada resolvida sem essa pasta não as repara. O alcance é o da seção 8.6, e o
     que fica de fora está no R12. Durante a Parada nada é prometido sobre tarefas.
 16. Condição **cumprida em 01/01/2027**: a medição curta da P18 (seção 15.1) passou nas APIs 36 e 26, com os resultados e os limites escritos na seção 15.2. As duas
-    medições anteriores tinham sido feitas e não passaram. O PR 3 pode começar. No app real, o item 15 ainda depende da conferência do PR 3.
+    medições anteriores tinham sido feitas e não passaram. O PR 3 pode começar. A conferência do PR 3 no app real foi feita em 01/01/2027, com os limites da seção 15.2.
 17. As telas mostram os textos finais da seção 14, cabem em 360dp com fonte 2,0× (rolando quando preciso; na T1, a rolagem do aviso de não desinstalar só é aceita no caso da P36) e a restauração da nuvem mantém as mensagens de hoje.
 
 ## 19. Perguntas em aberto para o dono
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
-As P23 a P35, dos mockups, também, à tarde, e a P36, à noite.
-**Não há pergunta aberta nesta spec.**
+As P23 a P35, dos mockups, também, à tarde, e a P36, à noite. As P37 a P39, da revisão do PR 3, são de 01/01/2027.
+**Não há pergunta esperando resposta nesta spec.** Uma coisa segue **sem decisão**: a correção preventiva do R14. O dono pediu para reproduzir antes de decidir (P39), e o caso não foi reproduzido.
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
 plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137.
@@ -1851,6 +1903,15 @@ decidiu que o PR 3 começa.
 | # | Pergunta | Decisão do dono |
 | --- | --- | --- |
 | P36 | Na T1, depois de tentar de novo e falhar, com fonte 2,0×, a frase "Tentamos agora e ainda não deu certo." empurra o cartão, e só a primeira linha de "Não desinstale o app nem limpe os dados dele." aparece sem rolar. Aceitar? | **"Aceitar que role".** Mantém uma tela só; a exceção para fonte 2,0× fica registrada na seção 14 |
+
+**P37 a P39, respondidas em 01/01/2027, na revisão do PR 3.**
+
+| # | Pergunta | Decisão do dono |
+| --- | --- | --- |
+| P37 | Com o portão fechado, o relógio recebe só o aviso de "abra o app" e preenche saldo do dia, banco e horas trabalhadas com zeros. O que mandar? | **"Telefone manda traços nesses campos".** |
+| P37, segunda pergunta | Na implementação, viu-se que o relógio pinta de vermelho saldo que começa com "-", e que não há cor neutra sem mexer no `:wear`. O que fazer? | **"Mandar "--:--" agora e corrigir a cor depois".** Feito no PR 3; a cor é a C-152 (seção 8.3) |
+| P38 | O portão pode fechar sem restauração em dois ramos da partida, e a tela de parada e o reinício só chegam no PR 4. O que fazer com a publicação? | **"Mesclar o PR 3 e não publicar até o PR 4".** Nenhuma versão vai para a loja a partir da master entre os dois (seção 8.3) |
+| P39 | Se o processo nascer antes do primeiro desbloqueio, os lembretes podem não ser rearmados. O que fazer? | **"Reproduzir no emulador antes de decidir".** Resultado: não reproduzido (seção 7.1). Fica o R14, sem mudança de código |
 
 ## 20. Registro de revisão
 
@@ -1927,6 +1988,14 @@ iniciou o processo. O dono trocou a regra (P18, seção 2), e a seção 28 diz o
 **Segunda medição da P18 (01/01/2027): critério de parada atingido na instalação nova.** Também não é rodada do Codex. O dono trocou a regra de novo, e a seção 29 diz o que mudou.
 
 **Medição curta da P18 (01/01/2027): critério de parada não atingido.** Também não é rodada do Codex. A regra não mudou, o dono decidiu começar o PR 3, e a seção 31 diz o que foi registrado.
+
+**Revisão do código do PR 3 (01/01/2027): duas, feitas pelo Sonnet**, porque o Codex está no limite de uso. O que delas mudou esta spec ou foi levado ao dono:
+
+| Apontamento | Como foi resolvido |
+| --- | --- |
+| O relógio mostra zeros com o portão fechado | P37: `--:--` no PR 3; a cor fica para a C-152 (8.3) |
+| O portão pode fechar sem restauração, e a tela de parada só chega no PR 4 | P38: nada é publicado entre os dois PRs (8.3) |
+| Processo nascido antes do desbloqueio pode deixar os lembretes sem rearmar | P39: não reproduzido no emulador; R14, sem mudança de código (7.1, 13) |
 
 ## 21. O que a revisão 3 cortou e por quê
 
@@ -2121,3 +2190,16 @@ espera como suposição a medir, ou diz que o número da etapa (i) ainda vai ao 
 | P36: na T1, depois de uma tentativa que falhou e com fonte 2,0×, o aviso de não desinstalar pode precisar de rolagem. Substitui, só nesse caso, a exigência de ficar visível sem rolar | 2, 14, 18, 19 | Dono, 01/01/2027, à noite |
 | A pendência de mostrar o estado da nova tentativa antes do código do PR 4 está cumprida | 14 | Mockup visto pelo dono no mesmo dia |
 | Captura da T1 com a frase, ao abrir e rolada | 17 | Consequência |
+
+## 33. O que a revisão 15 mudou
+
+**Não entrou estado, pasta, contador, arquivo de controle nem mecanismo, e a regra da P18 (seção 8.6) não mudou.** Esta revisão registra três respostas do dono e dois resultados de teste. O único
+comportamento novo é o valor que o telefone manda ao relógio com o portão fechado.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| P37: relógio recebe `--:--` nas horas trabalhadas e nos dois saldos; a cor vermelha fica até a C-152 | 2, 8.3, 19 | Dono, 01/01/2027; o motivo é leitura de código |
+| P38: nenhuma versão vai para a loja entre o PR 3 e o PR 4 | 2, 8.3, 8.6, 19 | Dono, 01/01/2027; o motivo é leitura de código, não executado |
+| P39: processo nascido antes do desbloqueio, não reproduzido; risco R14 | 2, 7.1, 13, 16 (S12), 19 | Pedido do dono, 01/01/2027; resultado do emulador |
+| Conferência das cinco periódicas no app real, com os limites ao lado | 8.6, 15.2, 16 (S22, S24, S26), 18 | Emulador e aparelho, 01/01/2027 |
+| Revisões do PR 3 feitas pelo Sonnet | 20 | Codex no limite de uso |
