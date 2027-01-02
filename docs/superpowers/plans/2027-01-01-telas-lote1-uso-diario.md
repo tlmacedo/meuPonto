@@ -73,7 +73,7 @@ parte. A lista dos campos está no PR 4.
 | Parada parcial | Quando + ou − para antes do limite do dia por causa da parte em foco: só apagar o botão, sem frase | 4 |
 | −5 e +5 no limite do dia | Também mostram o aviso passageiro, igual ao − e ao + | 5 |
 | P3 | Ponto que só tem "[Editado: motivo]" não conta como já tendo observação. A marca segue gravada | 9 |
-| P4 | O seletor abre com foco na hora e teclado numérico. Conferir no aparelho em tela baixa | 4 |
+| P4 | O seletor abre com foco na hora (nos minutos, nos campos de duração com teto de até 1 h) e teclado numérico. Conferir no aparelho em tela baixa | 4 |
 | Foco na primeira parte em tudo | Vale também para duração e minutos:segundos: abre com foco na primeira parte, e − e + andam uma unidade dela (1 hora em hora e em duração). Decidido com a consequência avisada. **Substituída em parte à noite:** ver "Foco com teto de até 1 h" | 4 |
 | P5 | "Agora" só aparece em ponto de hoje. Nas outras telas que usam o seletor ele continua, menos no registro de outro dia (N1) | 8 |
 | N1 | No registro de ponto de outro dia, esconder "Agora" também no seletor de hora. O cartão do registro fica como está, com a frase que ensina a marcar "Do dia seguinte" | 8 |
@@ -382,7 +382,7 @@ Hoje o seletor só conhece `maxHoras` e aceita até `maxHoras:59`. Com teto de 3
     chamador grava o teto. Com teto de 12h, digitar "15" vira 12 sem aviso. **Regra deste PR:** com faixa, o campo não corta a hora digitada; o valor
     **efetivo** (o mesmo do Confirmar) é validado contra a faixa a cada mudança, mostra o erro e apaga o Confirmar. Só quando esses caminhos estiverem cobertos
     pelos testes abaixo o `coerceIn` do chamador passa a ser só proteção.
-    *Prova* (`SeletorTempoFaixaTest`, novo): teto de 30 min, digitar "30" logo ao abrir: erro à vista, Confirmar apagado, nada gravado; digitar `0030`: aceito;
+    *Prova* (`SeletorTempoFaixaTest`, novo): teto de 30 min, com o foco posto nas horas antes de digitar (esses campos agora abrem nos minutos), digitar "30": erro à vista, Confirmar apagado, nada gravado; digitar `0030`: aceito;
     teto de 12h, digitar "15": erro, sem troca silenciosa para 12; teto de 40 min, digitar "0050": erro.
     **Com a exceção do foco, o teto de até 1 hora abre nos minutos, e a digitação ao abrir muda** (leitura do código, não decisão do dono): o segmento dos minutos aceita 2 dígitos e não tem
     o atalho de quatro, que só existe no das horas (`TimeCompactField.kt:191, 217`). Digitar "30" logo ao abrir passa a dar 0:30, direto. Mas `0030` logo ao abrir fica em 00 minutos, e não
@@ -427,7 +427,7 @@ dizia que o dono "manteve o foco na primeira parte" e que a captura decidiria; a
 | Tolerância geral | `jornada/JornadaScreen.kt:157` (`maximoMin` em `:159`) | 60 min |
 | Turno máximo | `versoes/EditarVersaoSecaoJornada.kt:128` (`:132`) | A carga diária, de 15 min a 12h: **só** quando ela for de até 1 hora |
 
-Nenhum outro campo de duração tem teto de até 1 hora. O mínimo dos cinco é 0.
+Nenhum outro campo de duração tem teto de até 1 hora. O mínimo dos cinco é 0. O campo "Abonado" da ausência (`AusenciaFormSecoes.kt:198-206`) fica fora: o limite dele acompanha o declarado por erro no campo, e o teto do seletor continua em 12 h, então ele abre nas horas.
 
 **Botões com foco nos minutos:**
 

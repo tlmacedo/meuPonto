@@ -649,7 +649,7 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 - [ ] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
   portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco; **giro de tela e volta pelos recentes sem processo novo** não mostram a frase fora de hora (spec §9: se mostrarem e não houver saída sem estado novo, volta ao dono). Capturas: claro, escuro e 2,0×.
 - [ ] **Aceite da T1 a 360dp com fonte 2,0× (P36).** *Com a frase:* o aviso "Não desinstale o app nem limpe os dados dele." pode precisar de rolagem. Duas capturas: ao abrir, com os dois
-  botões à vista e nenhum texto cortado na lateral; e rolada, com o cartão inteiro à vista ou alcançado. Quanto do aviso aparece ao abrir não é critério: "só a primeira linha" é medida
+  botões à vista e nenhum texto cortado na lateral; e rolada, com o cartão inteiro à vista ou alcançado. Quanto do aviso aparece ao abrir não é critério (critério deste plano, não frase do dono): "só a primeira linha" é medida
   do HTML. *Sem a frase:* vale a regra de antes, o aviso inteiro visível sem rolar, e a captura ao abrir o prova. Não criar variante da tela para 2,0×.
 - [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
   fazê-la entrar depois do primeiro desenho.
