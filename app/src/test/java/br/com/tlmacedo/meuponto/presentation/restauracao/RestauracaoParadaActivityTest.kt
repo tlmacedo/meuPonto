@@ -6,13 +6,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composer
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import br.com.tlmacedo.meuponto.PartidaSimulada
 import br.com.tlmacedo.meuponto.data.local.restauracao.AvisoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.ItemRestaurado
 import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
@@ -22,8 +26,11 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.TipoPacote
 import br.com.tlmacedo.meuponto.data.local.restauracao.diagnosticoDaRestauracao
 import br.com.tlmacedo.meuponto.presentation.MainActivity
+import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.bloqueio.BloqueioActivity
+import br.com.tlmacedo.meuponto.presentation.bloqueio.EstadoBloqueio
 import br.com.tlmacedo.meuponto.presentation.restauracao.RestauracaoParadaActivity.Companion.EXTRA_DEPOIS_DE_TENTAR
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
 import br.com.tlmacedo.meuponto.presentation.util.encerrarProcesso
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarParaAplicar
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetConfigActivity
@@ -33,6 +40,9 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
@@ -272,6 +282,73 @@ class RestauracaoParadaActivityTest {
         assertThat(manteve(ResultadoDaPartida.Aplicada, aviso = null)).isTrue()
     }
 
+    /**
+     * A `MainActivity` composta de verdade: sem isto, tirar o aviso dela não faria teste nenhum falhar. Só a navegação, o
+     * ViewModel e o bloqueio são trocados, para a Home não abrir banco, rede nem cofre de chaves.
+     */
+    @Test
+    fun `a MainActivity mostra o dialogo enquanto ha aviso, com o app aberto e a abertura terminada`() {
+        val partida = PartidaSimulada(app).anexar()
+        iniciarFirebase()
+        val aviso = MutableStateFlow<AvisoDaRestauracao?>(null)
+        val bloqueio = MutableStateFlow(EstadoBloqueio.ABERTO)
+        val abertura = MutableStateFlow(ConditionalSplashUiState(finished = true))
+        val conclusao = mockk<ConclusaoDaRestauracao> {
+            every { this@mockk.aviso } returns aviso
+            every { entendi() } answers { aviso.value = null }
+        }
+        partida.app.conclusaoDaRestauracao = conclusao
+        mockkStatic(NAVEGACAO)
+        try {
+            semNavegacao()
+            val controle = tela(partida, MainActivity::class.java)
+            controle.get().viewModelStore.put(
+                "androidx.lifecycle.ViewModelProvider.DefaultKey:${MainViewModel::class.java.canonicalName}",
+                mockk<MainViewModel>(relaxed = true) {
+                    every { tema } returns MutableStateFlow("light")
+                    every { corDinamica } returns MutableStateFlow(false)
+                    every { conditionalSplashState } returns abertura
+                    every { perguntaRegistroRapidoWidget } returns MutableStateFlow(null)
+                }
+            )
+            controle.create(null)
+            // O Hilt já injetou as de verdade, e nada foi composto ainda.
+            controle.get().conclusaoDaRestauracao = conclusao
+            controle.get().controleDeBloqueio = mockk(relaxed = true) { every { estado } returns bloqueio }
+            controle.start().resume().visible()
+
+            fun exigirDialogo(visivel: Boolean) {
+                composeRule.waitForIdle()
+                composeRule.onAllNodesWithText("Backup restaurado").assertCountEquals(if (visivel) 1 else 0)
+            }
+            exigirDialogo(false)
+            aviso.value = AvisoDaRestauracao(concluida = true)
+            exigirDialogo(true)
+            bloqueio.value = EstadoBloqueio.BLOQUEADO
+            exigirDialogo(false)
+            bloqueio.value = EstadoBloqueio.ABERTO
+            abertura.value = ConditionalSplashUiState()
+            exigirDialogo(false)
+            abertura.value = ConditionalSplashUiState(finished = true)
+            exigirDialogo(true)
+
+            composeRule.onNodeWithText("Entendi").performClick()
+            verify(exactly = 1) { conclusao.entendi() }
+            exigirDialogo(false)
+            controle.close()
+        } finally {
+            unmockkStatic(NAVEGACAO)
+        }
+    }
+
+    /** Por reflexão: uma função de tela não pode ser chamada fora da composição, nem dentro de um `every`. */
+    private fun semNavegacao() {
+        val raiz = Class.forName(NAVEGACAO).declaredMethods.single { it.name == "RootNavGraph" }
+        every {
+            raiz.invoke(null, any<MainViewModel>(), any<Boolean>(), any<Boolean>(), any<Composer>(), any<Int>(), any<Int>())
+        } returns null
+    }
+
     @Test
     fun `com o extra a tela mostra a frase`() {
         parar()
@@ -280,6 +357,7 @@ class RestauracaoParadaActivityTest {
     }
 
     private companion object {
+        const val NAVEGACAO = "br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraphKt"
         const val TENTAMOS = "Tentamos agora e ainda não deu certo."
     }
 }

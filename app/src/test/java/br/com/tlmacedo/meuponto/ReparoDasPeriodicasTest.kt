@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.impl.WorkManagerImpl
+import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.NotificacaoDeParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
@@ -78,6 +79,7 @@ class ReparoDasPeriodicasTest {
     private inner class Processo(anexada: PartidaSimulada = PartidaSimulada(context).anexar()) {
         val agendador = mockk<AgendadorTarefasApp>(relaxed = true)
         val bloqueio = mockk<ControleDeBloqueio>(relaxed = true)
+        val conclusao = mockk<ConclusaoDaRestauracao>(relaxed = true)
         private val relogio = TestCoroutineScheduler()
         private val escopo = CoroutineScope(SupervisorJob() + StandardTestDispatcher(relogio))
         private val dono = ProcessLifecycleOwner::class.java.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
@@ -89,7 +91,7 @@ class ReparoDasPeriodicasTest {
             every { ProcessLifecycleOwner.get() } returns dono
             if (PortaoDaPartida.aberto) anexada.dispensarInjecao()
             anexada.app.apply {
-                conclusaoDaRestauracao = mockk(relaxed = true)
+                conclusaoDaRestauracao = conclusao
                 assinaturaSyncManager = mockk(relaxed = true)
                 assinaturaTestOverrideDataSource = mockk(relaxed = true)
                 chamadoSyncScheduler = mockk(relaxed = true)
@@ -106,6 +108,12 @@ class ReparoDasPeriodicasTest {
         fun avancar(ms: Long) {
             relogio.advanceTimeBy(ms)
             relogio.runCurrent()
+        }
+
+        /** Só vale se for no escopo da aplicação: é ele que sobrevive à tela. */
+        fun exigirConclusoes(quantas: Int) {
+            verify(exactly = quantas) { conclusao.iniciar(escopo) }
+            confirmVerified(conclusao)
         }
 
         fun exigirReparos(quantos: Int) = verify(exactly = quantos) { agendador.repararPeriodicas() }
@@ -153,6 +161,16 @@ class ReparoDasPeriodicasTest {
         processo.avancar(UM_DIA)
         coVerify(exactly = 1) { processo.agendador.agendar(dadosPreservados = true) }
         processo.exigirReparos(0)
+    }
+
+    /** C-122: sem esta chamada a restauração aplicada nunca termina nem avisa, e as migrações de dados não rodam. */
+    @Test
+    fun `a partida com o portao aberto inicia a conclusao da restauracao uma vez, mesmo sem tela`() {
+        val processo = Processo()
+        processo.exigirConclusoes(1)
+        abrir<Tela>()
+        processo.avancar(UM_DIA)
+        processo.exigirConclusoes(1)
     }
 
     /** C-122: a restauração que estava parada terminou nesta partida, mesmo sem ninguém abrir o app. */
@@ -259,6 +277,7 @@ class ReparoDasPeriodicasTest {
         abrir<Tela>()
         processo.avancar(UM_DIA)
         confirmVerified(processo.agendador)
+        processo.exigirConclusoes(0)
         verify { workManager wasNot Called }
     }
 

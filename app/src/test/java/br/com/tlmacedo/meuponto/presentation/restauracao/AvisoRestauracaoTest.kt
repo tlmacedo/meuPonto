@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.restauracao.AvisoDaRestauracao
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -52,6 +53,31 @@ class AvisoRestauracaoTest {
         composeRule.onNodeWithText("Ação").assertIsNotEnabled().performClick()
         composeRule.onNode(andamento, useUnmergedTree = true).assertIsDisplayed()
         assertThat(toques).isEqualTo(1)
+    }
+
+    /** Os textos finais da spec §14, escritos à mão: trocar um aviso pelo outro, ou a frase no recurso, falha aqui. */
+    @Test
+    fun `cada aviso mostra o titulo e o texto dele, e nada do outro`() {
+        val contexto = RuntimeEnvironment.getApplication()
+        val textosDaT2 = listOf(R.string.backup_aviso_restaurado_titulo, R.string.backup_aviso_restaurado_texto).map(contexto::getString)
+        val textosDaT3 =
+            listOf(R.string.backup_aviso_nao_concluida_titulo, R.string.backup_aviso_nao_concluida_texto).map(contexto::getString)
+        assertThat(textosDaT2).containsExactly("Backup restaurado", "O app está com os dados do backup.").inOrder()
+        assertThat(textosDaT3).containsExactly(
+            "A restauração não foi concluída",
+            "Seus dados estão como antes dela. Para usar o backup, repita a restauração."
+        ).inOrder()
+
+        var mostrado by mutableStateOf(t2)
+        composeRule.setContent { MeuPontoTheme { AvisoRestauracao(mostrado) {} } }
+        for ((aviso, dele, doOutro) in listOf(Triple(t2, textosDaT2, textosDaT3), Triple(t3, textosDaT3, textosDaT2))) {
+            for (concluindo in listOf(false, true)) {
+                mostrado = aviso.copy(concluindo = concluindo)
+                composeRule.waitForIdle()
+                dele.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+                doOutro.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+            }
+        }
     }
 
     @Test

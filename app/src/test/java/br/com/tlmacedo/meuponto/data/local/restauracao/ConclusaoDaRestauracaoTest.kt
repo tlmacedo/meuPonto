@@ -234,6 +234,56 @@ class ConclusaoDaRestauracaoTest {
         assertThat(pastas.trabalho.exists()).isFalse()
     }
 
+    /** P42: fica como está. Nada é refeito nem apagado sem a lista, e o aviso volta a cada abertura. */
+    @Test
+    fun `aplicado com a lista ilegivel - nenhuma acao roda, a pasta fica e o aviso volta a cada partida`() {
+        comBancosReais(APLICADO)
+        check(File(pastas.novo(APLICADO), "banco/meuponto.db").renameTo(pastas.banco.also { it.delete() }))
+        pastas.lista(APLICADO).writeText("lixo")
+        repeat(2) { vez ->
+            val conclusao = partidaDeVerdade()
+            assertWithMessage("partida $vez").that(ordem).containsExactlyElementsIn(listOf(MIGRAR) + ENFILEIRADAS).inOrder()
+            assertThat(conclusao.aviso.value).isEqualTo(AvisoDaRestauracao(concluida = true))
+            conclusao.entendi()
+            assertThat(conclusao.aviso.value).isNull()
+            assertThat(pastas.lista(APLICADO).readText()).isEqualTo("lixo")
+            // O estado anterior sai no passo 1, que não depende da lista.
+            assertThat(listar(pastas.de(APLICADO))).containsExactly(pastas.lista(APLICADO))
+            assertThat(BancosReais.empregos(pastas.banco)).containsExactly("Do backup")
+        }
+    }
+
+    /** O processo morre com a pasta do estado pela metade: a partida seguinte abre, avisa de novo e termina de apagar. */
+    @Test
+    fun `queda no meio do apagar do Entendi - a partida seguinte avisa de novo e termina`() {
+        for (estado in listOf(APLICADO, PREPARANDO)) {
+            comBancosReais(estado)
+            if (estado == APLICADO) check(File(pastas.novo(APLICADO), "banco/meuponto.db").renameTo(pastas.banco.also { it.delete() }))
+            val emprego = if (estado == APLICADO) "Do backup" else "Atual"
+            // Em `aplicado/` os passos já esvaziaram a pasta, e só falta ela mesma.
+            val sobra = if (estado == APLICADO) emptyList() else listOf("novo")
+            val morreNoMeio = object : DiscoDoSistema() {
+                override fun apagarTudo(alvo: File): Boolean {
+                    if (alvo != pastas.de(estado)) return super.apagarTudo(alvo)
+                    listar(alvo).filter { it.name !in sobra }.forEach { check(super.apagarTudo(it)) }
+                    throw IOException("queda de teste")
+                }
+            }
+            val resultado = if (estado == APLICADO) ResultadoDaPartida.Aplicada else ResultadoDaPartida.NaoConcluida
+            val primeira = partida(resultado, morreNoMeio)
+            primeira.entendi()
+            assertWithMessage("$estado").that(listar(pastas.de(estado)).map { it.name }).isEqualTo(sobra)
+
+            val segunda = partidaDeVerdade()
+            assertWithMessage("$estado").that(ordem).containsExactlyElementsIn(listOf(MIGRAR) + ENFILEIRADAS)
+            assertWithMessage("$estado").that(segunda.aviso.value).isEqualTo(AvisoDaRestauracao(concluida = estado == APLICADO))
+            segunda.entendi()
+            assertWithMessage("$estado").that(pastas.trabalho.exists()).isFalse()
+            assertWithMessage("$estado").that(BancosReais.empregos(pastas.banco)).containsExactly(emprego)
+            pastas.banco.parentFile!!.deleteRecursively()
+        }
+    }
+
     @Test
     fun `migracao que falha nao impede os widgets nem a limpeza`() {
         aplicado()
