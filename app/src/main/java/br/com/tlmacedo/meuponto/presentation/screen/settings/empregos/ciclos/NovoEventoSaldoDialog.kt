@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +25,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import java.time.LocalDate
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
@@ -39,10 +39,11 @@ import androidx.compose.ui.res.stringResource
 @Composable
 internal fun NovoEventoSaldoDialog(
     onDismiss: () -> Unit,
-    onConfirm: (TipoAjusteSaldo, LocalDate, Int, String) -> Unit
+    onConfirm: (TipoAjusteSaldo, LocalDate, Int, String) -> Unit,
+    hoje: LocalDate = LocalDate.now() // parâmetro só para o teste e a captura fixarem a data
 ) {
     var tipoSelecionadoName by rememberSaveable { mutableStateOf(TipoAjusteSaldo.MANUAL.name) }
-    var dataSelecionada by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var dataSelecionada by rememberSaveable { mutableStateOf(hoje) }
     var justificativa by rememberSaveable { mutableStateOf("") }
     var horas by rememberSaveable { mutableStateOf(0) }
     var minutos by rememberSaveable { mutableStateOf(0) }
@@ -60,7 +61,7 @@ internal fun NovoEventoSaldoDialog(
         else -> -valorAbsolutoMinutos
     }
 
-    AlertDialog(
+    ThemedAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
