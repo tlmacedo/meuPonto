@@ -19,7 +19,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.height
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -161,6 +163,22 @@ class ExcluirPontoDialogTest {
         compose.onNodeWithText("Mover").performClick()
 
         assertEquals("a".repeat(499) + "b", recebido)
+    }
+
+    @Test
+    fun `inserir no meio do motivo cheio mantem 500 e corta o fim`() {
+        // Caracterização do comportamento atual: quem perde a letra é o fim do texto, não o que foi inserido.
+        var recebido: String? = null
+        abrir(onConfirmar = { recebido = it })
+        val campo = compose.onNode(hasSetTextAction())
+        campo.performTextInput("a".repeat(250) + "b".repeat(249) + "z")
+
+        campo.performTextInputSelection(TextRange(250))
+        campo.performTextInput("X")
+        compose.onNodeWithText("Mover").performClick()
+
+        assertEquals("a".repeat(250) + "X" + "b".repeat(249), recebido)
+        assertEquals(500, recebido?.length)
     }
 
     @Test

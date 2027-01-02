@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,9 +16,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.height
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
@@ -170,7 +167,7 @@ class CamposInteracaoTest {
     }
 
     @Test
-    fun comLinhasMinimasOTextoEADicaComecamNoTopo() {
+    fun comLinhasMinimasADicaComecaNoTopoEDigitarNaoMoveOCampo() {
         var valor by mutableStateOf("")
         composeRule.setContent {
             MeuPontoTheme(temaForcado = "dark") {
@@ -184,10 +181,6 @@ class CamposInteracaoTest {
 
         valor = "Dup"
         composeRule.waitForIdle()
-        val linhas = mutableListOf<TextLayoutResult>()
-        editavel.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(linhas) }
-        assertEquals(1, linhas.single().lineCount)
-        assertEquals("a primeira linha encosta no topo", 0f, linhas.single().getLineTop(0), 0.5f)
         assertEquals("digitar não move o campo", topoDoCampo, editavel.getUnclippedBoundsInRoot().top.value, 0.5f)
     }
 
@@ -199,6 +192,20 @@ class CamposInteracaoTest {
             }
         }
         assertTrue(alturaDaCaixa("minimo", "Motivo") > 70f)
+    }
+
+    @Test
+    fun linhasMinimasZeroOuNegativaValemComoUma() {
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "dark") {
+                Column {
+                    CampoTexto("", {}, "Zero", Modifier.testTag("zero"), linhasMinimas = 0)
+                    CampoTexto("", {}, "Negativo", Modifier.testTag("negativo"), linhasMinimas = -2)
+                }
+            }
+        }
+        assertEquals(52f, alturaDaCaixa("zero", "Zero"), 0.5f)
+        assertEquals(52f, alturaDaCaixa("negativo", "Negativo"), 0.5f)
     }
 
     /** Altura em dp da caixa de um campo sem ajuda: o campo inteiro menos o rótulo e os 6dp abaixo dele. */

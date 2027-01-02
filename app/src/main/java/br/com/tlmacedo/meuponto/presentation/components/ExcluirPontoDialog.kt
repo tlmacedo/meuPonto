@@ -106,7 +106,10 @@ fun ExclusaoModal(
     )
 }
 
-/** Corta em [MAXIMO_MOTIVO] sem deixar meio emoji no fim (um emoji ocupa duas posições do texto). */
+/**
+ * Corta em [MAXIMO_MOTIVO] sem partir um par substituto (o caractere que ocupa duas posições do texto, como um emoji
+ * simples). Só isso: emoji composto com ZWJ, bandeira ou letra com acento combinante ainda podem ficar pela metade.
+ */
 private fun limitarMotivo(texto: String): String {
     val cortado = texto.take(MAXIMO_MOTIVO)
     return if (cortado.lastOrNull()?.isHighSurrogate() == true) cortado.dropLast(1) else cortado

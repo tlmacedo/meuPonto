@@ -73,7 +73,7 @@ private fun DecoracaoDoValor(
  * [maxLinhas] > 1 deixa o texto quebrar linha (justificativas, nomes longos com fonte grande) em vez de cortar.
  * [linhasMinimas] > 1 reserva essa altura já com o campo vazio, com o texto começando no topo, para convidar a uma
  * resposta mais longa; acompanha a fonte do aparelho e, se passar de [maxLinhas], vale também como máximo. Com 1
- * (padrão) o campo vazio tem a altura de uma linha.
+ * (padrão) o campo vazio tem a altura de uma linha; zero ou negativo vale como 1.
  */
 @Composable
 fun CampoTexto(
@@ -90,6 +90,8 @@ fun CampoTexto(
     maxLinhas: Int = 1,
     linhasMinimas: Int = 1,
 ) {
+    // O BasicTextField lança exceção com mínimo menor que 1.
+    val minimo = linhasMinimas.coerceAtLeast(1)
     var focado by remember { mutableStateOf(false) }
     MolduraCampo(
         rotulo = rotulo,
@@ -111,15 +113,15 @@ fun CampoTexto(
             value = valor,
             onValueChange = onValorChange,
             enabled = habilitado,
-            singleLine = maxLinhas == 1 && linhasMinimas == 1,
-            minLines = linhasMinimas,
+            singleLine = maxLinhas == 1 && minimo == 1,
+            minLines = minimo,
             // O BasicTextField lança exceção se o mínimo passar do máximo.
-            maxLines = maxOf(maxLinhas, linhasMinimas),
+            maxLines = maxOf(maxLinhas, minimo),
             textStyle = estiloDoValor(TextAlign.Start),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = keyboardOptions,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focado = it.isFocused },
-            decorationBox = { campo -> DecoracaoDoValor(valor.isEmpty(), dica, TextAlign.Start, campo, noTopo = linhasMinimas > 1) },
+            decorationBox = { campo -> DecoracaoDoValor(valor.isEmpty(), dica, TextAlign.Start, campo, noTopo = minimo > 1) },
         )
     }
 }
