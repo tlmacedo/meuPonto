@@ -720,7 +720,8 @@ Branch `feat/c122-liga-restauracao`.
 ### Tarefa 5.1: repositório
 
 - [ ] Rever o R15 (spec §13): o preparo cancelado ou com falha apaga só `preparando/` e deixa `restauracao_local/` vazia, e com ela um erro passageiro na
-  partida vira Parada. Apontado na rodada 3 da revisão do PR 3; decidir aqui se e como tratar.
+  partida vira Parada. A partir do PR 4, a partida seguinte com o portão aberto a remove depois do passo 4 (spec §7.6); a janela do risco vai da falha ou do
+  cancelamento do preparo até essa remoção. Apontado na rodada 3 da revisão do PR 3; levar ao dono, como pergunta, se e como tratar.
 - [ ] Inverter primeiro os testes de `RestauracaoLocalJanelaTest`: durante o preparo, o caminho oficial tem banco, o DAO
   responde e uma queda deixa tudo igual. Falham com o código atual.
 - [ ] Os outros três testes passam a fazer preparo, confirmação, aplicação e **só então** abrir o Room. Extrair um
