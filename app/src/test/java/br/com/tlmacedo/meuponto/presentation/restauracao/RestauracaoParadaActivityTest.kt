@@ -283,6 +283,22 @@ class RestauracaoParadaActivityTest {
     }
 
     /**
+     * A partida inicia a conclusão, e a tela observa o aviso dela. Os outros testes põem a mesma nos dois lados; aqui são as
+     * que o Hilt entrega. Uma instância por tela deixaria o aviso para sempre nulo na `MainActivity`.
+     */
+    @Test
+    fun `a conclusao que o Hilt entrega e uma so no processo`() {
+        val partida = PartidaSimulada(app).anexar()
+        iniciarFirebase()
+        PortaoDaPartida.decidir(ResultadoDaPartida.NadaAFazer)
+        val entregues = List(2) {
+            val tela = tela(partida, MainActivity::class.java).create(null)
+            tela.get().conclusaoDaRestauracao.also { tela.destroy() }
+        }
+        assertThat(entregues[1]).isSameInstanceAs(entregues[0])
+    }
+
+    /**
      * A `MainActivity` composta de verdade: sem isto, tirar o aviso dela não faria teste nenhum falhar. Só a navegação, o
      * ViewModel e o bloqueio são trocados, para a Home não abrir banco, rede nem cofre de chaves.
      */
@@ -298,9 +314,10 @@ class RestauracaoParadaActivityTest {
             every { entendi() } answers { aviso.value = null }
         }
         partida.app.conclusaoDaRestauracao = conclusao
+        val outroDialogoAberto = mutableListOf<Boolean>()
         mockkStatic(NAVEGACAO)
         try {
-            semNavegacao()
+            semNavegacao(outroDialogoAberto)
             val controle = tela(partida, MainActivity::class.java)
             controle.get().viewModelStore.put(
                 "androidx.lifecycle.ViewModelProvider.DefaultKey:${MainViewModel::class.java.canonicalName}",
@@ -321,9 +338,14 @@ class RestauracaoParadaActivityTest {
                 composeRule.waitForIdle()
                 composeRule.onAllNodesWithText("Backup restaurado").assertCountEquals(if (visivel) 1 else 0)
             }
+            // O último valor que a navegação recebeu: com o aviso na tela, o diálogo das chaves antigas espera.
+            fun exigirNavegacaoAvisada(avisada: Boolean) =
+                assertWithMessage("dialogoDaActivityAberto").that(outroDialogoAberto.last()).isEqualTo(avisada)
             exigirDialogo(false)
+            exigirNavegacaoAvisada(false)
             aviso.value = AvisoDaRestauracao(concluida = true)
             exigirDialogo(true)
+            exigirNavegacaoAvisada(true)
             bloqueio.value = EstadoBloqueio.BLOQUEADO
             exigirDialogo(false)
             bloqueio.value = EstadoBloqueio.ABERTO
@@ -335,6 +357,7 @@ class RestauracaoParadaActivityTest {
             composeRule.onNodeWithText("Entendi").performClick()
             verify(exactly = 1) { conclusao.entendi() }
             exigirDialogo(false)
+            exigirNavegacaoAvisada(false)
             controle.close()
         } finally {
             unmockkStatic(NAVEGACAO)
@@ -342,11 +365,15 @@ class RestauracaoParadaActivityTest {
     }
 
     /** Por reflexão: uma função de tela não pode ser chamada fora da composição, nem dentro de um `every`. */
-    private fun semNavegacao() {
+    private fun semNavegacao(outroDialogoAberto: MutableList<Boolean>) {
         val raiz = Class.forName(NAVEGACAO).declaredMethods.single { it.name == "RootNavGraph" }
         every {
             raiz.invoke(null, any<MainViewModel>(), any<Boolean>(), any<Boolean>(), any<Composer>(), any<Int>(), any<Int>())
-        } returns null
+        } answers {
+            // `RootNavGraph(viewModel, aberto, dialogoDaActivityAberto, …)`.
+            outroDialogoAberto += arg<Boolean>(2)
+            null
+        }
     }
 
     @Test
