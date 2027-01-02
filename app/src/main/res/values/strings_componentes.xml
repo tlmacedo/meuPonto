@@ -451,6 +451,4 @@
     <string name="comp_campo_selecionar_periodo">Selecionar período</string>
     <string name="comp_campo_selecione">Selecione</string>
     <string name="comp_campo_abrir_opcoes">Abrir opções</string>
-
-    <!-- LocalizacaoModal.kt -->
 </resources>

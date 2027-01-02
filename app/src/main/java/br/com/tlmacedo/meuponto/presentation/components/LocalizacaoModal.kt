@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.theme.FolhaInferiorContainer
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
@@ -260,11 +261,20 @@ private fun tituloLocalizacaoRes(tipoPonto: TipoPonto): Int = when (tipoPonto) {
 /** Coordenada com 6 casas e ponto decimal, seja qual for o idioma: é o formato que os mapas aceitam colado. */
 internal fun formatarCoordenada(valor: Double): String = "%.6f".format(Locale.ROOT, valor)
 
-/** Endereço `geo:` com o marcador nomeado; o rótulo é codificado porque pode ter espaço, acento ou parêntese. */
+/**
+ * Endereço `geo:` com o marcador nomeado. O rótulo é codificado porque pode ter espaço ou acento; os parênteses são
+ * trocados à parte, já que [Uri.encode] não mexe neles e aqui eles delimitam o rótulo.
+ */
 internal fun uriDoMapa(latitude: Double, longitude: Double, rotulo: String): Uri {
-    val coordenadas = "$latitude,$longitude"
-    return Uri.parse("geo:$coordenadas?q=$coordenadas" + "(" + Uri.encode(rotulo) + ")")
+    val lat = formatarCoordenada(latitude)
+    val lon = formatarCoordenada(longitude)
+    val nome = Uri.encode(rotulo).replace("(", "%28").replace(")", "%29")
+    return Uri.parse(textoTecnico("geo:$lat,$lon?q=$lat,$lon($nome)"))
 }
+
+/** O mesmo lugar no site do Google Maps, para aparelho sem o aplicativo. */
+internal fun uriDoNavegador(latitude: Double, longitude: Double): Uri =
+    Uri.parse("https://www.google.com/maps?q=${formatarCoordenada(latitude)},${formatarCoordenada(longitude)}")
 
 /** Abre no Google Maps; sem o app instalado, abre o mapa no navegador. */
 private fun abrirNoMapa(contexto: Context, latitude: Double, longitude: Double, rotulo: String) {
@@ -273,8 +283,6 @@ private fun abrirNoMapa(contexto: Context, latitude: Double, longitude: Double, 
     if (noApp.resolveActivity(contexto.packageManager) != null) {
         contexto.startActivity(noApp)
     } else {
-        contexto.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps?q=$latitude,$longitude"))
-        )
+        contexto.startActivity(Intent(Intent.ACTION_VIEW, uriDoNavegador(latitude, longitude)))
     }
 }

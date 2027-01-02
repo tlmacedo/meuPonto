@@ -105,10 +105,33 @@ class LocalizacaoModalTest {
 
     @Test
     fun `endereco do mapa leva as coordenadas e o rotulo codificado`() {
-        assertEquals("geo:-3.5,-60.25?q=-3.5,-60.25(Ponto)", uriDoMapa(-3.5, -60.25, "Ponto").toString())
         assertEquals(
-            "geo:-3.5,-60.25?q=-3.5,-60.25(Batida%20de%20sa%C3%ADda)",
+            "geo:-3.500000,-60.250000?q=-3.500000,-60.250000(Ponto)",
+            uriDoMapa(-3.5, -60.25, "Ponto").toString()
+        )
+        assertEquals(
+            "geo:-3.500000,-60.250000?q=-3.500000,-60.250000(Batida%20de%20sa%C3%ADda)",
             uriDoMapa(-3.5, -60.25, "Batida de saída").toString()
+        )
+    }
+
+    @Test
+    fun `parenteses do rotulo nao fecham o marcador antes da hora`() {
+        assertEquals(
+            "geo:-3.500000,-60.250000?q=-3.500000,-60.250000(Ponto%20%28sede%29)",
+            uriDoMapa(-3.5, -60.25, "Ponto (sede)").toString()
+        )
+    }
+
+    @Test
+    fun `coordenada perto de zero nao vira notacao cientifica nos enderecos`() {
+        assertEquals(
+            "geo:0.000500,-0.000250?q=0.000500,-0.000250(Ponto)",
+            uriDoMapa(0.0005, -0.00025, "Ponto").toString()
+        )
+        assertEquals(
+            "https://www.google.com/maps?q=0.000500,-0.000250",
+            uriDoNavegador(0.0005, -0.00025).toString()
         )
     }
 }

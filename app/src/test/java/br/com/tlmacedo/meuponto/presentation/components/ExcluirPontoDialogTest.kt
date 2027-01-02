@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.height
@@ -56,9 +57,9 @@ class ExcluirPontoDialogTest {
         horaConsiderada = LocalTime.of(8, 2)
     )
 
-    private fun abrir(excluindo: Boolean = false) = compose.setContent {
+    private fun abrir(excluindo: Boolean = false, onConfirmar: (String) -> Unit = {}) = compose.setContent {
         MeuPontoTheme(temaForcado = "light") {
-            ExclusaoModal(ponto, "Entrada", onDismiss = {}, onConfirmar = {}, isDeleting = excluindo)
+            ExclusaoModal(ponto, "Entrada", onDismiss = {}, onConfirmar = onConfirmar, isDeleting = excluindo)
         }
     }
 
@@ -138,6 +139,40 @@ class ExcluirPontoDialogTest {
 
         compose.onNodeWithText("Mínimo de 5 caracteres (2/5)", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Mover").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `o motivo confirmado chega sem espacos nas pontas`() {
+        var recebido: String? = null
+        abrir(onConfirmar = { recebido = it })
+        compose.onNode(hasSetTextAction()).performTextInput("  motivo válido  ")
+
+        compose.onNodeWithText("Mover").performClick()
+
+        assertEquals("motivo válido", recebido)
+    }
+
+    @Test
+    fun `motivo para em 500 caracteres`() {
+        var recebido: String? = null
+        abrir(onConfirmar = { recebido = it })
+        compose.onNode(hasSetTextAction()).performTextInput("a".repeat(499) + "bcd")
+
+        compose.onNodeWithText("Mover").performClick()
+
+        assertEquals("a".repeat(499) + "b", recebido)
+    }
+
+    @Test
+    fun `o corte do motivo nao deixa meio emoji no fim`() {
+        var recebido: String? = null
+        abrir(onConfirmar = { recebido = it })
+        // O emoji ocupa duas posições: a 500ª cairia no meio dele.
+        compose.onNode(hasSetTextAction()).performTextInput("a".repeat(499) + "\uD83D\uDE00")
+
+        compose.onNodeWithText("Mover").performClick()
+
+        assertEquals("a".repeat(499), recebido)
     }
 
     @Test

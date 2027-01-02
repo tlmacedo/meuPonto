@@ -36,6 +36,12 @@ import java.time.format.DateTimeFormatter
 /** Mínimo de letras do motivo, contadas sem os espaços das pontas (mesma conta na validação e no contador). */
 private const val MINIMO_MOTIVO = 5
 
+/**
+ * Máximo de caracteres do motivo. O texto vai para o estado salvo da tela (C-149), que tem tamanho limitado pelo
+ * Android: um texto enorme colado ali derrubaria o app. O excesso é cortado sem aviso.
+ */
+private const val MAXIMO_MOTIVO = 500
+
 /** Linhas que o campo do motivo mostra vazio: a altura do mockup aprovado (84dp) em linhas do app. */
 private const val LINHAS_MOTIVO = 3
 
@@ -83,7 +89,7 @@ fun ExclusaoModal(
                 ponto = ponto,
                 tipoDescricao = tipoDescricao,
                 motivo = motivo,
-                onMotivoChange = { motivo = it },
+                onMotivoChange = { motivo = limitarMotivo(it) },
                 habilitado = !isDeleting
             )
         },
@@ -98,6 +104,12 @@ fun ExclusaoModal(
             BotaoTexto(texto = stringResource(R.string.comp_cancelar), onClick = onDismiss, enabled = !isDeleting)
         }
     )
+}
+
+/** Corta em [MAXIMO_MOTIVO] sem deixar meio emoji no fim (um emoji ocupa duas posições do texto). */
+private fun limitarMotivo(texto: String): String {
+    val cortado = texto.take(MAXIMO_MOTIVO)
+    return if (cortado.lastOrNull()?.isHighSurrogate() == true) cortado.dropLast(1) else cortado
 }
 
 /** Meio da janela: rola quando não cabe (fonte grande, teclado aberto), e os botões continuam à vista. */
